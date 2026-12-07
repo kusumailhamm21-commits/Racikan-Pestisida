@@ -1,1 +1,2651 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>AgroGuard × BioRacik — Botanical Field Lab & Pestisida Hub</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Bricolage Grotesque & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- jsPDF & AutoTable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        display: ['Bricolage Grotesque', 'sans-serif'],
+                    },
+                    colors: {
+                        canvas: '#F6F5F0',
+                        pine: {
+                            50: '#F0FDF4',
+                            100: '#DCFCE7',
+                            600: '#16A34A',
+                            700: '#15803D',
+                            800: '#166534',
+                            900: '#14532D',
+                            950: '#0A2E1A',
+                        },
+                        terra: {
+                            50: '#FFF7ED',
+                            100: '#FFEDD5',
+                            500: '#F97316',
+                            600: '#EA580C',
+                            700: '#C2410C',
+                            900: '#7C2D12',
+                        }
+                    },
+                    boxShadow: {
+                        'bento': '0 1px 2px rgba(24, 24, 27, 0.04), 0 8px 24px -12px rgba(24, 24, 27, 0.08)',
+                        'pill': '0 4px 14px -2px rgba(20, 83, 45, 0.18)',
+                        'sheet': '0 -12px 40px -8px rgba(15, 23, 42, 0.22)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+            background-color: #F6F5F0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @media (max-width: 640px) {
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Subtle botanical dot grid pattern */
+        .bg-dot-matrix {
+            background-image: radial-gradient(#D6D3CD 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+        @keyframes slideUpSheet {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-sheet {
+            animation: slideUpSheet 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeScale {
+            from { opacity: 0; transform: scale(0.985); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-view {
+            animation: fadeScale 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-zinc-900 font-sans antialiased bg-dot-matrix pb-24 md:pb-10">
 
+    <!-- Toast Notification -->
+    <div id="toastContainer" class="fixed top-20 right-3.5 left-3.5 md:left-auto md:right-6 z-50 flex flex-col gap-2 md:max-w-sm pointer-events-none"></div>
+
+    <!-- ========================================================================= -->
+    <!-- TOP HEADER: LIGHT FROSTED FIELD-JOURNAL BAR                               -->
+    <!-- ========================================================================= -->
+    <header class="sticky top-0 z-30 bg-[#F6F5F0]/90 backdrop-blur-xl border-b border-stone-200/90">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+            <div class="flex items-center justify-between gap-3">
+                <!-- Brand Identity -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div id="brandBadgeIcon" class="w-10 h-10 rounded-2xl bg-pine-900 text-amber-300 flex items-center justify-center shrink-0 shadow-pill transition-colors duration-300">
+                        <i data-lucide="sprout" class="w-5 h-5 stroke-[2.3]"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-zinc-900 leading-none">
+                                Agro<span id="brandAccentText" class="text-pine-700">Racik</span>
+                            </span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider bg-stone-200/90 text-zinc-700">
+                                Lab v2
+                            </span>
+                        </div>
+                        <p id="headerTagline" class="text-[11px] text-zinc-500 font-medium truncate mt-0.5">
+                            Formulasi Organik, Nabati & Kompos
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Dual-Suite Pill Toggle -->
+                <div class="inline-flex items-center bg-stone-200/90 p-1 rounded-2xl border border-stone-300/70 shrink-0">
+                    <button onclick="switchAppModule('bioracik')" id="mod-btn-bioracik" class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-extrabold bg-pine-900 text-white shadow-sm transition-all cursor-pointer flex items-center gap-1.5">
+                        <i data-lucide="leaf" class="w-3.5 h-3.5 text-emerald-300"></i>
+                        <span>BioRacik</span>
+                    </button>
+                    <button onclick="switchAppModule('pestiguard')" id="mod-btn-pestiguard" class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-extrabold text-zinc-600 hover:text-zinc-900 transition-all cursor-pointer flex items-center gap-1.5">
+                        <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-terra-600"></i>
+                        <span>Pestisida</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Desktop Horizontal Pill Navigation -->
+            <div class="hidden md:flex items-center justify-between pt-2.5 mt-2.5 border-t border-stone-200/80">
+                <nav id="desktopSubNav-bioracik" class="flex items-center gap-1.5">
+                    <button onclick="switchBioView('katalog')" id="d-bio-katalog" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-zinc-900 text-white transition cursor-pointer">Katalog & Skala Wadah</button>
+                    <button onclick="switchBioView('pencari')" id="d-bio-pencari" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:bg-stone-200/80 transition cursor-pointer">Punya Bahan Apa?</button>
+                    <button onclick="switchBioView('cn_calc')" id="d-bio-cn_calc" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:bg-stone-200/80 transition cursor-pointer">Kalkulator C/N Kompos</button>
+                    <button onclick="switchBioView('tracker')" id="d-bio-tracker" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:bg-stone-200/80 transition cursor-pointer flex items-center gap-1.5">
+                        <span>Pelacak & Favorit</span>
+                        <span id="dTrackerBadge" class="px-1.5 py-0.2 rounded-full bg-pine-700 text-white text-[10px] font-extrabold">0</span>
+                    </button>
+                    <button onclick="switchBioView('edukasi')" id="d-bio-edukasi" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:bg-stone-200/80 transition cursor-pointer">Kamus Senyawa</button>
+                </nav>
+
+                <nav id="desktopSubNav-pestiguard" class="hidden items-center gap-1.5">
+                    <button onclick="switchPestiView('search_calc')" id="d-pesti-search_calc" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-terra-700 text-white transition cursor-pointer">Cari & Kalkulator Dosis</button>
+                    <button onclick="switchPestiView('database_table')" id="d-pesti-database_table" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:bg-stone-200/80 transition cursor-pointer">Database Induk</button>
+                    <button onclick="switchPestiView('tank_mix')" id="d-pesti-tank_mix" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:bg-stone-200/80 transition cursor-pointer flex items-center gap-1.5">
+                        <span>Urutan Tank-Mix</span>
+                        <span id="dTankMixBadge" class="px-1.5 py-0.2 rounded-full bg-terra-600 text-white text-[10px] font-extrabold">0</span>
+                    </button>
+                    <button onclick="switchPestiView('bookmarks')" id="d-pesti-bookmarks" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:bg-stone-200/80 transition cursor-pointer flex items-center gap-1.5">
+                        <span>Catatan Lahan</span>
+                        <span id="dBookmarkBadge" class="px-1.5 py-0.2 rounded-full bg-zinc-800 text-white text-[10px] font-extrabold">0</span>
+                    </button>
+                </nav>
+
+                <a href="https://pestisida.id" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-stone-300 hover:border-zinc-400 text-[11px] font-bold text-zinc-700 transition">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>Portal Kementan RI</span>
+                    <i data-lucide="arrow-up-right" class="w-3 h-3"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================================= -->
+    <!-- FLOATING BOTTOM DOCK (MOBILE THUMB NAVIGATION)                            -->
+    <!-- ========================================================================= -->
+    <!-- Bottom Dock: BioRacik -->
+    <nav id="mobBottomNav-bioracik" aria-label="Navigasi BioRacik" class="md:hidden fixed bottom-3 inset-x-3 z-30 bg-zinc-900/95 backdrop-blur-lg text-white rounded-2xl p-1.5 shadow-2xl border border-zinc-800">
+        <div class="grid grid-cols-5 gap-1">
+            <button onclick="switchBioView('katalog')" id="m-bio-katalog" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-pine-700 text-white transition">
+                <i data-lucide="book-open" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px] font-bold">Resep</span>
+            </button>
+            <button onclick="switchBioView('pencari')" id="m-bio-pencari" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 transition">
+                <i data-lucide="sparkles" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px] font-bold">Bahan</span>
+            </button>
+            <button onclick="switchBioView('cn_calc')" id="m-bio-cn_calc" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 transition">
+                <i data-lucide="scale" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px] font-bold">C/N</span>
+            </button>
+            <button onclick="switchBioView('tracker')" id="m-bio-tracker" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 transition">
+                <span id="mTrackerBadge" class="absolute top-1 right-2.5 px-1 min-w-[14px] text-center rounded-full bg-amber-400 text-zinc-950 text-[9px] font-extrabold">0</span>
+                <i data-lucide="timer" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px] font-bold">Pelacak</span>
+            </button>
+            <button onclick="switchBioView('edukasi')" id="m-bio-edukasi" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 transition">
+                <i data-lucide="flask-conical" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px] font-bold">Kamus</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Bottom Dock: Pestisida -->
+    <nav id="mobBottomNav-pestiguard" aria-label="Navigasi Pestisida" class="hidden md:hidden fixed bottom-3 inset-x-3 z-30 bg-zinc-900/95 backdrop-blur-lg text-white rounded-2xl p-1.5 shadow-2xl border border-zinc-800">
+        <div class="grid grid-cols-4 gap-1">
+            <button onclick="switchPestiView('search_calc')" id="m-pesti-search_calc" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-terra-600 text-white transition">
+                <i data-lucide="compass" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px] font-bold">Cari & Dosis</span>
+            </button>
+            <button onclick="switchPestiView('database_table')" id="m-pesti-database_table" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 transition">
+                <i data-lucide="database" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px] font-bold">Database</span>
+            </button>
+            <button onclick="switchPestiView('tank_mix')" id="m-pesti-tank_mix" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 transition">
+                <span id="mTankMixBadge" class="absolute top-1 right-4 px-1 min-w-[14px] text-center rounded-full bg-amber-400 text-zinc-950 text-[9px] font-extrabold">0</span>
+                <i data-lucide="layers" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px] font-bold">Tank-Mix</span>
+            </button>
+            <button onclick="switchPestiView('bookmarks')" id="m-pesti-bookmarks" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 transition">
+                <span id="mBookmarkBadge" class="absolute top-1 right-4 px-1 min-w-[14px] text-center rounded-full bg-emerald-400 text-zinc-950 text-[9px] font-extrabold">0</span>
+                <i data-lucide="bookmark" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px] font-bold">Catatan</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================================================= -->
+    <!-- MAIN WORKSPACE CONTAINER                                                  -->
+    <!-- ========================================================================= -->
+    <main class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5">
+
+        <!-- ===================================================================== -->
+        <!-- MODUL 1: BIORACIK TANI (BOTANICAL & ORGANIC WORKBENCH)                -->
+        <!-- ===================================================================== -->
+        <div id="module-bioracik" class="space-y-5">
+
+            <!-- VIEW 1.1: KATALOG RESEP & DYNAMIC SCALER -->
+            <section id="bio-view-katalog" class="space-y-4 animate-view">
+                <!-- Category Bento Strip -->
+                <div class="bg-white rounded-3xl p-3.5 sm:p-4 border border-stone-200/90 shadow-bento flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                        <button onclick="setRecipeCategoryTab('Pesnab')" id="cat-tab-Pesnab" class="px-4 py-2.5 rounded-2xl text-xs font-extrabold bg-pine-900 text-white transition cursor-pointer flex items-center gap-2 shrink-0">
+                            <i data-lucide="bug-off" class="w-4 h-4 text-amber-300"></i>
+                            <span>Pestisida Nabati</span>
+                        </button>
+                        <button onclick="setRecipeCategoryTab('POC_MOL')" id="cat-tab-POC_MOL" class="px-4 py-2.5 rounded-2xl text-xs font-extrabold bg-stone-100 text-zinc-700 hover:bg-stone-200 transition cursor-pointer flex items-center gap-2 shrink-0">
+                            <i data-lucide="flask-conical" class="w-4 h-4 text-pine-700"></i>
+                            <span>POC & MOL Cair</span>
+                        </button>
+                        <button onclick="setRecipeCategoryTab('Kompos')" id="cat-tab-Kompos" class="px-4 py-2.5 rounded-2xl text-xs font-extrabold bg-stone-100 text-zinc-700 hover:bg-stone-200 transition cursor-pointer flex items-center gap-2 shrink-0">
+                            <i data-lucide="sprout" class="w-4 h-4 text-amber-600"></i>
+                            <span>Kompos & Trichoderma</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="filter" class="w-4 h-4 text-zinc-400 shrink-0 hidden sm:block"></i>
+                        <select id="problemTargetFilter" onchange="renderRecipeList()" class="w-full md:w-auto px-3.5 py-2.5 rounded-2xl border border-stone-300 text-xs font-bold text-zinc-800 bg-stone-50 focus:ring-2 focus:ring-pine-700 outline-none">
+                            <option value="ALL">Semua Target OPT & Fase Tanaman</option>
+                            <option value="Ulat & Pemakan Daun">Hama: Ulat Grayak, Penggerek & Plutella</option>
+                            <option value="Hama Penghisap">Hama: Kutu Kebul, Thrips, Aphids & Tungau</option>
+                            <option value="Tikus & Keong">Hama: Tikus Sawah & Keong Mas</option>
+                            <option value="Penyakit Jamur">Penyakit: Jamur, Layu Fusarium & Patek</option>
+                            <option value="Fase Vegetatif">Nutrisi: Pupuk Daun / Fase Vegetatif (N)</option>
+                            <option value="Fase Generatif">Nutrisi: Perangsang Bunga & Buah (P & K)</option>
+                            <option value="Dekomposer Tanah">Pembenah Tanah & Dekomposer Biologis</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Split Workbench: Kiri Daftar Kartu Tiket, Kanan Lembar Kerja Racikan -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div class="lg:col-span-4 space-y-2.5">
+                        <div class="flex items-center justify-between px-1">
+                            <span id="recipeListHeader" class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">Formula Pestisida Nabati</span>
+                            <span id="recipeListCount" class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-pine-100 text-pine-900">0 Formula</span>
+                        </div>
+                        <div id="recipeCardsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5"></div>
+                    </div>
+
+                    <!-- Desktop Detail Panel / Mobile Sheet Container -->
+                    <div id="bioDetailWrapper" class="hidden lg:block lg:col-span-8 fixed inset-0 z-40 lg:static bg-black/50 lg:bg-transparent backdrop-blur-xs lg:backdrop-blur-none flex items-end lg:block">
+                        <div id="activeRecipeDetailPanel" class="w-full max-h-[90vh] lg:max-h-none overflow-y-auto bg-[#F6F5F0] lg:bg-transparent rounded-t-3xl lg:rounded-none p-4 sm:p-5 lg:p-0 shadow-sheet lg:shadow-none space-y-4 animate-sheet"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 1.2: PENCARI RESEP BERBASIS BAHAN -->
+            <section id="bio-view-pencari" class="hidden space-y-5 animate-view">
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-bento flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-100 text-amber-900 mb-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span>Pencocokan Bahan Kebun</span>
+                        </span>
+                        <h2 class="font-display font-extrabold text-xl sm:text-2xl text-zinc-900">Punya Bahan Apa di Sekitar Lahan?</h2>
+                        <p class="text-xs text-zinc-500 mt-1">Pilih bahan baku yang tersedia; sistem menyusun formula nabati, POC, atau kompos dengan kecocokan tertinggi.</p>
+                    </div>
+                    <button onclick="clearIngredientChecklist()" class="self-start sm:self-center px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold cursor-pointer">
+                        Reset Pilihan
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div class="lg:col-span-5 bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-bento space-y-3">
+                        <h3 class="font-display font-bold text-sm text-zinc-900 border-b border-stone-100 pb-2.5">Pilih Bahan Baku Tersedia</h3>
+                        <div id="ingredientChecklistGrid" class="grid grid-cols-2 gap-2"></div>
+                    </div>
+
+                    <div class="lg:col-span-7 space-y-3">
+                        <div class="flex items-center justify-between px-1">
+                            <h3 class="font-display font-bold text-sm text-zinc-900">Formula Siap Diramu</h3>
+                            <span id="matchedRecipesBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-pine-900 text-white">0 Cocok</span>
+                        </div>
+                        <div id="matchedRecipesContainer" class="space-y-3"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 1.3: KALKULATOR RASIO C/N KOMPOS -->
+            <section id="bio-view-cn_calc" class="hidden space-y-5 animate-view">
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-bento">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-pine-100 text-pine-900 mb-1.5">
+                        <i data-lucide="scale" class="w-3.5 h-3.5"></i>
+                        <span>Neraca Karbon : Nitrogen</span>
+                    </span>
+                    <h2 class="font-display font-extrabold text-xl sm:text-2xl text-zinc-900">Kalkulator Rasio C/N Kompos Otomatis</h2>
+                    <p class="text-xs text-zinc-500 mt-1">Seimbangkan bahan Cokelat (Karbon) dan Hijau (Nitrogen) agar rasio berada di zona emas <strong>25:1 – 30:1</strong>.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div class="lg:col-span-6 lg:order-2 space-y-3.5">
+                        <div id="cnResultBanner" class="rounded-3xl p-5 border-2 shadow-bento"></div>
+                        <div class="bg-white rounded-3xl p-5 border border-stone-200 shadow-bento space-y-3.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-zinc-600">Skala Rasio C/N Campuran</span>
+                                <span id="cnValueDisplay" class="font-display font-extrabold text-xl text-pine-900">28.0 : 1</span>
+                            </div>
+                            <div class="relative w-full h-4 rounded-full bg-gradient-to-r from-rose-500 via-emerald-500 to-amber-500 p-0.5">
+                                <div id="cnPointerBar" class="absolute -top-1 w-4 h-6 bg-zinc-950 border-2 border-white rounded-full shadow-md transition-all duration-300" style="left: 45%;"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] font-extrabold text-zinc-500">
+                                <span>&lt; 20 (Bau Amonia)</span>
+                                <span class="text-pine-800">25:1 – 30:1 (Ideal)</span>
+                                <span>&gt; 35 (Lambat)</span>
+                            </div>
+                            <div id="cnAdviceBox" class="p-3.5 rounded-2xl bg-stone-100 border border-stone-200 text-xs text-zinc-700 leading-relaxed"></div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-6 lg:order-1 bg-white rounded-3xl p-5 border border-stone-200 shadow-bento space-y-4">
+                        <h3 class="font-display font-bold text-sm text-zinc-900 border-b border-stone-100 pb-2.5">Tambah Komponen Tumpukan</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                            <div class="sm:col-span-7">
+                                <label for="cnMatSelect" class="block text-[11px] font-bold text-zinc-500 mb-1">Bahan Organik</label>
+                                <select id="cnMatSelect" class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-xs font-bold text-zinc-900 bg-stone-50 outline-none"></select>
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label for="cnMatWeight" class="block text-[11px] font-bold text-zinc-500 mb-1">Berat (kg)</label>
+                                <input type="number" inputmode="decimal" id="cnMatWeight" value="25" min="0.5" step="0.5" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm font-extrabold text-zinc-900">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <button onclick="addCnItem()" class="w-full py-2.5 px-3 rounded-xl bg-pine-900 hover:bg-pine-800 text-white font-bold text-xs flex items-center justify-center gap-1 cursor-pointer">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                    <span>Tambah</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto border border-stone-200 rounded-2xl">
+                            <table class="w-full text-left border-collapse min-w-[400px]">
+                                <thead class="bg-stone-100 text-zinc-600 text-[10px] uppercase tracking-wider font-extrabold">
+                                    <tr>
+                                        <th class="py-2.5 px-3">Bahan</th>
+                                        <th class="py-2.5 px-3">Kelompok</th>
+                                        <th class="py-2.5 px-3 text-right">C/N</th>
+                                        <th class="py-2.5 px-3 text-right">Berat</th>
+                                        <th class="py-2.5 px-3 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cnTableBody" class="divide-y divide-stone-200 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 1.4: PELACAK FERMENTASI & FAVORIT -->
+            <section id="bio-view-tracker" class="hidden space-y-5 animate-view">
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-bento">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-100 text-amber-900 mb-1.5">
+                        <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                        <span>Logbook Fermentasi Offline</span>
+                    </span>
+                    <h2 class="font-display font-extrabold text-xl sm:text-2xl text-zinc-900">Pelacak Fermentasi & Formula Tersimpan</h2>
+                    <p class="text-xs text-zinc-500 mt-1">Hitung mundur waktu panen biang/kompos dan pengingat jadwal buang gas atau pembalikan tumpukan.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div class="lg:col-span-7 space-y-3">
+                        <h3 class="font-display font-bold text-sm text-zinc-900 px-1">Batch Fermentasi Aktif</h3>
+                        <div id="activeFermentationsList" class="space-y-3"></div>
+                    </div>
+                    <div class="lg:col-span-5 space-y-3">
+                        <h3 class="font-display font-bold text-sm text-zinc-900 px-1">Formula Favorit Anda</h3>
+                        <div id="favoriteRecipesList" class="space-y-2.5"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 1.5: KAMUS SENYAWA AKTIF & ATURAN KEAMANAN -->
+            <section id="bio-view-edukasi" class="hidden space-y-5 animate-view">
+                <div class="bg-amber-50 border border-amber-300 rounded-3xl p-5 space-y-3.5">
+                    <div class="flex items-center gap-2 text-amber-950">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0"></i>
+                        <h2 class="font-display font-extrabold text-base sm:text-lg">Protokol Lapangan & Aturan Pencampuran Hayati</h2>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-amber-950">
+                        <div class="bg-white p-4 rounded-2xl border border-amber-200/80 space-y-1">
+                            <strong class="text-rose-700 block">1. Pisahkan Hayati dari Fungisida Kimia</strong>
+                            <p class="leading-relaxed text-zinc-600">Agens hayati (<em>Trichoderma sp.</em>, EM4, MOL) akan mati bila dicampur fungisida berbahan tembaga atau mankozeb.</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-amber-200/80 space-y-1">
+                            <strong class="text-pine-800 block">2. Aplikasi Sore Hari (15.30–17.30 WIB)</strong>
+                            <p class="leading-relaxed text-zinc-600">Senyawa nabati mudah terdegradasi sinar UV terik, sedangkan hama nokturnal baru mulai aktif sore hari.</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-amber-200/80 space-y-1">
+                            <strong class="text-sky-800 block">3. Wajib Emulsifier / Perekat Alami</strong>
+                            <p class="leading-relaxed text-zinc-600">Tambahkan sabun cair (1 ml/L) atau gel lidah buaya agar ekstrak minyak atsiri menyatu sempurna dengan air.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-stone-200 shadow-bento space-y-4">
+                    <div class="border-b border-stone-100 pb-3">
+                        <h3 class="font-display font-bold text-base text-zinc-900">Kamus Senyawa Aktif Nabati & Mikroba</h3>
+                        <p class="text-xs text-zinc-500">Cara kerja biokimia setiap bahan alami terhadap hama, patogen, dan tanah.</p>
+                    </div>
+                    <div id="activeCompoundsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- MODUL 2: PESTIGUARD PRO (CLINICAL AMBER & IRAC/FRAC WORKBENCH)        -->
+        <!-- ===================================================================== -->
+        <div id="module-pestiguard" class="hidden space-y-5">
+
+            <!-- VIEW 2.1: SMART SEARCH 3 PINTU & KALKULATOR TANGKI -->
+            <section id="pesti-view-search_calc" class="space-y-4 animate-view">
+                <div class="bg-white rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-bento space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-terra-100 text-terra-900 mb-1">
+                                <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                                <span>3 Jalur Identifikasi Cepat</span>
+                            </span>
+                            <h2 class="font-display font-extrabold text-lg sm:text-xl text-zinc-900">Cari Bahan Aktif, Rotasi IRAC/FRAC & Takaran Tangki</h2>
+                        </div>
+                        <a href="https://pestisida.id" target="_blank" rel="noopener noreferrer" class="md:hidden inline-flex items-center gap-1 text-xs font-bold text-terra-700 underline">
+                            <span>Cek Kementan (pestisida.id)</span>
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+
+                    <!-- 3 Pintu Masuk Bergaya Kartu Seleksi -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setSearchDoor('opt')" id="door-btn-opt" class="p-2.5 sm:p-3.5 rounded-2xl border-2 border-terra-600 bg-terra-50 text-terra-950 text-left transition cursor-pointer">
+                            <div class="flex items-center justify-between">
+                                <span class="font-display font-extrabold text-xs sm:text-sm">1. OPT</span>
+                                <i data-lucide="bug" class="w-4 h-4 text-terra-600 shrink-0"></i>
+                            </div>
+                            <span class="text-[10px] sm:text-xs text-terra-800/80 block mt-0.5 truncate">Tanaman & Hama</span>
+                        </button>
+                        <button onclick="setSearchDoor('active')" id="door-btn-active" class="p-2.5 sm:p-3.5 rounded-2xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-zinc-700 text-left transition cursor-pointer">
+                            <div class="flex items-center justify-between">
+                                <span class="font-display font-extrabold text-xs sm:text-sm">2. Bahan</span>
+                                <i data-lucide="flask-conical" class="w-4 h-4 text-zinc-500 shrink-0"></i>
+                            </div>
+                            <span class="text-[10px] sm:text-xs text-zinc-500 block mt-0.5 truncate">Nama & IRAC/FRAC</span>
+                        </button>
+                        <button onclick="setSearchDoor('brand')" id="door-btn-brand" class="p-2.5 sm:p-3.5 rounded-2xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-zinc-700 text-left transition cursor-pointer">
+                            <div class="flex items-center justify-between">
+                                <span class="font-display font-extrabold text-xs sm:text-sm">3. Merek</span>
+                                <i data-lucide="tag" class="w-4 h-4 text-zinc-500 shrink-0"></i>
+                            </div>
+                            <span class="text-[10px] sm:text-xs text-zinc-500 block mt-0.5 truncate">Alternatif Kios</span>
+                        </button>
+                    </div>
+
+                    <!-- Dynamic Filter Controls -->
+                    <div class="bg-stone-100/80 rounded-2xl p-3.5 border border-stone-200/80">
+                        <!-- Pintu 1: OPT -->
+                        <div id="door-panel-opt" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                            <div class="sm:col-span-4">
+                                <label for="optCropSelect" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 mb-1">Komoditas Tanaman</label>
+                                <select id="optCropSelect" onchange="onOptCropChange()" class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-xs font-bold text-zinc-900 bg-white outline-none">
+                                    <option value="ALL">Semua Komoditas</option>
+                                    <option value="Cabai" selected>Cabai (Rawit / Merah)</option>
+                                    <option value="Padi">Padi Sawah</option>
+                                    <option value="Melon">Melon & Semangka</option>
+                                    <option value="Kelapa Sawit">Kelapa Sawit & Perkebunan</option>
+                                    <option value="Bawang Merah">Bawang Merah & Hortikultura</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-5">
+                                <label for="optTargetSelect" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 mb-1">Hama / Penyakit / Gulma</label>
+                                <select id="optTargetSelect" onchange="filterAndRenderMatches()" class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-xs font-bold text-zinc-900 bg-white outline-none"></select>
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label for="typeGroupFilter" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 mb-1">Golongan</label>
+                                <select id="typeGroupFilter" onchange="filterAndRenderMatches()" class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-xs font-bold text-terra-900 bg-terra-50 outline-none">
+                                    <option value="ALL">Semua Golongan</option>
+                                    <option value="Insektisida">Insektisida</option>
+                                    <option value="Fungisida">Fungisida</option>
+                                    <option value="Akarisida">Akarisida</option>
+                                    <option value="Herbisida">Herbisida</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Pintu 2: Bahan Aktif -->
+                        <div id="door-panel-active" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                            <div class="sm:col-span-8">
+                                <label for="activeIngredientInput" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 mb-1">Cari Nama Bahan Aktif</label>
+                                <div class="relative">
+                                    <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="activeIngredientInput" oninput="filterAndRenderMatches()" placeholder="Ketik Abamektin, Mankozeb, Spinetoram..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 bg-white text-xs font-semibold text-zinc-900 outline-none">
+                                </div>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label for="moaFilterSelect" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 mb-1">Cara Kerja</label>
+                                <select id="moaFilterSelect" onchange="filterAndRenderMatches()" class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-xs font-bold text-zinc-800 bg-white outline-none">
+                                    <option value="ALL">Semua Cara Kerja</option>
+                                    <option value="Sistemik">Sistemik</option>
+                                    <option value="Translaminar">Translaminar</option>
+                                    <option value="Kontak">Kontak & Lambung</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Pintu 3: Merek Dagang -->
+                        <div id="door-panel-brand" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                            <div class="sm:col-span-7">
+                                <label for="brandSearchInput" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 mb-1">Ketik Merek Dagang</label>
+                                <div class="relative">
+                                    <i data-lucide="tag" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="brandSearchInput" oninput="filterAndRenderMatches()" placeholder="Curacron, Antracol, Demolish..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 bg-white text-xs font-semibold text-zinc-900 outline-none">
+                                </div>
+                            </div>
+                            <div class="sm:col-span-5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                                <button onclick="quickBrandFill('Curacron')" class="px-3 py-2 rounded-xl bg-white border border-stone-300 hover:border-terra-500 text-zinc-800 text-xs font-bold cursor-pointer shrink-0">Curacron</button>
+                                <button onclick="quickBrandFill('Antracol')" class="px-3 py-2 rounded-xl bg-white border border-stone-300 hover:border-terra-500 text-zinc-800 text-xs font-bold cursor-pointer shrink-0">Antracol</button>
+                                <button onclick="quickBrandFill('Demolish')" class="px-3 py-2 rounded-xl bg-white border border-stone-300 hover:border-terra-500 text-zinc-800 text-xs font-bold cursor-pointer shrink-0">Demolish</button>
+                                <button onclick="quickBrandFill('Amistartop')" class="px-3 py-2 rounded-xl bg-white border border-stone-300 hover:border-terra-500 text-zinc-800 text-xs font-bold cursor-pointer shrink-0">Amistartop</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rotation Alert Banner -->
+                <div id="rotationBannerAlert" class="hidden rounded-3xl p-4 bg-amber-100 border-2 border-amber-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-view">
+                    <div class="flex items-start gap-2.5">
+                        <i data-lucide="refresh-cw" class="w-5 h-5 text-amber-800 shrink-0 mt-0.5"></i>
+                        <div class="text-xs text-amber-950">
+                            <strong id="rotationBannerTitle" class="font-display text-sm block">Mode Rotasi Anti-Resistensi Aktif</strong>
+                            <p id="rotationBannerDesc" class="mt-0.5"></p>
+                        </div>
+                    </div>
+                    <button onclick="clearRotationFilter()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-extrabold shrink-0 cursor-pointer">
+                        Reset Rotasi
+                    </button>
+                </div>
+
+                <!-- Master-Detail Workbench -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div class="lg:col-span-5 space-y-2.5">
+                        <div class="flex items-center justify-between px-1">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">Daftar Bahan Aktif</span>
+                            <span id="matchCountBadge" class="px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-terra-100 text-terra-900">0 Ditemukan</span>
+                        </div>
+                        <div id="matchedActivesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5"></div>
+                    </div>
+
+                    <!-- Desktop Detail Panel / Mobile Sheet Container -->
+                    <div id="pestiDetailWrapper" class="hidden lg:block lg:col-span-7 fixed inset-0 z-40 lg:static bg-black/50 lg:bg-transparent backdrop-blur-xs lg:backdrop-blur-none flex items-end lg:block">
+                        <div id="activeIngredientDetailPanel" class="w-full max-h-[90vh] lg:max-h-none overflow-y-auto bg-[#F6F5F0] lg:bg-transparent rounded-t-3xl lg:rounded-none p-4 sm:p-5 lg:p-0 shadow-sheet lg:shadow-none space-y-4 animate-sheet"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 2.2: DATABASE INDUK -->
+            <section id="pesti-view-database_table" class="hidden space-y-4 animate-view">
+                <div class="bg-white rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-bento space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-3.5">
+                        <div>
+                            <h2 class="font-display font-extrabold text-lg text-zinc-900">Database Induk Bahan Aktif & Kode IRAC/FRAC/HRAC</h2>
+                            <p class="text-xs text-zinc-500">Pilih baris atau kartu untuk membuka kalkulator dosis tangki & opsi rotasi.</p>
+                        </div>
+                        <input type="text" id="tableQuickSearchInput" oninput="renderMasterDatabaseTable()" placeholder="Saring bahan aktif, kode, merek..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-stone-300 text-xs font-medium text-zinc-900 outline-none">
+                    </div>
+
+                    <div id="mobileDatabaseCardsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 md:hidden"></div>
+
+                    <div class="hidden md:block overflow-x-auto border border-stone-200 rounded-2xl">
+                        <table class="w-full text-left border-collapse min-w-[800px]">
+                            <thead class="bg-zinc-900 text-white text-[11px] uppercase tracking-wider font-extrabold">
+                                <tr>
+                                    <th class="py-3 px-3.5">Bahan Aktif</th>
+                                    <th class="py-3 px-3.5">Golongan</th>
+                                    <th class="py-3 px-3.5">Cara Kerja</th>
+                                    <th class="py-3 px-3.5">Kode</th>
+                                    <th class="py-3 px-3.5">Sasaran OPT Utama</th>
+                                    <th class="py-3 px-3.5">Merek Dagang</th>
+                                    <th class="py-3 px-3.5 text-right">Dosis</th>
+                                </tr>
+                            </thead>
+                            <tbody id="masterDatabaseTableBody" class="divide-y divide-stone-200 text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 2.3: URUTAN PENCAMPURAN TANGKI (TANK-MIX) -->
+            <section id="pesti-view-tank_mix" class="hidden space-y-5 animate-view">
+                <div class="bg-white rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-bento space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-stone-100 pb-3.5">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-terra-700">Protokol WALES Anti-Gumpal</span>
+                            <h2 class="font-display font-extrabold text-lg text-zinc-900">Urutan Memasukkan Formulasi ke Tangki Semprot</h2>
+                        </div>
+                        <button onclick="clearTankMixTray()" class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold cursor-pointer">
+                            Kosongkan Tank-Mix
+                        </button>
+                    </div>
+                    <div id="tankMixOrderContainer" class="space-y-3"></div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-bento space-y-4">
+                    <div class="border-b border-stone-100 pb-3">
+                        <h3 class="font-display font-extrabold text-base text-zinc-900">Kamus Kode Formulasi (WP, WG, SC, EC, SL, OD)</h3>
+                        <p class="text-xs text-zinc-500">Panduan pelarutan agar nozzle sprayer tidak mampet dan daun tidak terbakar.</p>
+                    </div>
+                    <div id="formulationDictionaryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+            </section>
+
+            <!-- VIEW 2.4: CATATAN LAHAN OFFLINE -->
+            <section id="pesti-view-bookmarks" class="hidden space-y-4 animate-view">
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-bento flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-pine-100 text-pine-900 mb-1">
+                            <i data-lucide="hard-drive" class="w-3 h-3"></i>
+                            <span>Tersimpan Lokal di Perangkat</span>
+                        </span>
+                        <h2 class="font-display font-extrabold text-lg sm:text-xl text-zinc-900">Catatan Dosis & Rotasi Penyemprotan Lahan</h2>
+                    </div>
+                    <button onclick="exportBookmarksPDF()" class="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer shrink-0">
+                        <i data-lucide="file-down" class="w-4 h-4 text-amber-400"></i>
+                        <span>Unduh Jadwal Dosis (PDF)</span>
+                    </button>
+                </div>
+                <div id="savedBookmarksList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- UNIFIED JAVASCRIPT ENGINE                                                 -->
+    <!-- ========================================================================= -->
+    <script>
+        // =========================================================================
+        // A. DATA BIORACIK TANI
+        // =========================================================================
+        const RECIPES_DB = [
+            {
+                id: "pesnab_mimba_bawang",
+                category: "Pesnab",
+                title: "Ekstrak Daun Mimba & Bawang Putih (Spektrum Luas)",
+                targetGroup: "Hama Penghisap",
+                targetLabel: "Kutu Kebul, Thrips, Aphids, Tungau & Ulat Muda",
+                baseCapacity: 10,
+                capacityUnit: "Liter",
+                capacityPresets: [1, 5, 10, 16, 20, 50],
+                fermentationDays: 2,
+                gasReleaseIntervalDays: 1,
+                commercialCompareName: "Insektisida Kimia Sistemik/Kontak",
+                commercialCostPerBase: 48000,
+                ingredients: [
+                    { key: "daun_mimba", name: "Daun Mimba Segar (ditumbuk halus)", baseAmount: 1000, unit: "gram", costPerBase: 5000 },
+                    { key: "bawang_putih", name: "Bawang Putih (dihaluskan)", baseAmount: 250, unit: "gram", costPerBase: 8000 },
+                    { key: "lengkuas", name: "Lengkuas / Laos (parut)", baseAmount: 250, unit: "gram", costPerBase: 3000 },
+                    { key: "sabun_cair", name: "Sabun Cuci Piring Cair (Perekat)", baseAmount: 10, unit: "ml", costPerBase: 500 },
+                    { key: "air_bersih", name: "Air Bersih (Suhu Ruang)", baseAmount: 10, unit: "Liter", costPerBase: 0 }
+                ],
+                steps: [
+                    "Tumbuk atau blender daun mimba, bawang putih, dan lengkuas hingga menjadi pasta halus.",
+                    "Masukkan pasta ke dalam wadah berisi air bersih dan tambahkan sabun cair sebagai pengemulsi.",
+                    "Aduk merata, tutup rapat wadah, lalu diamkan (maserasi) di tempat teduh selama 24–48 jam.",
+                    "Saring larutan menggunakan kain kasa halus agar ampas tidak menyumbat nozzle sprayer."
+                ],
+                dilution: {
+                    biangMlPerTank16L: 1500,
+                    dosePerLiterWater: 95,
+                    method: "Semprotkan merata ke permukaan atas dan bawah daun pada sore hari (15.30–17.30 WIB) dengan interval 5–7 hari."
+                },
+                qualityCheck: {
+                    success: "Cairan berwarna hijau kecokelatan pekat, beraroma tajam khas bawang dan pahit mimba, tidak berlendir kental.",
+                    failure: "Berbau busuk menyengat seperti bangkai dan berbuih putih kental akibat perendaman terlalu lama (>5 hari).",
+                    fix: "Jangan biarkan rendaman lebih dari 3 hari; segera saring dan simpan dalam jerigen tertutup di tempat sejuk (tahan ±2 minggu)."
+                }
+            },
+            {
+                id: "pesnab_sirsak_tembakau",
+                category: "Pesnab",
+                title: "Pestisida Nabati Daun Sirsak & Tembakau",
+                targetGroup: "Ulat & Pemakan Daun",
+                targetLabel: "Ulat Grayak (Spodoptera), Ulat Plutella & Belalang",
+                baseCapacity: 10,
+                capacityUnit: "Liter",
+                capacityPresets: [1, 5, 10, 16, 20],
+                fermentationDays: 1,
+                gasReleaseIntervalDays: 1,
+                commercialCompareName: "Insektisida Ulat (Emamektin/Klorantraniliprol)",
+                commercialCostPerBase: 55000,
+                ingredients: [
+                    { key: "daun_sirsak", name: "Daun Sirsak Tua (tumbuk halus)", baseAmount: 500, unit: "gram", costPerBase: 2000 },
+                    { key: "tembakau", name: "Tembakau Rajangan / Puntung Kering", baseAmount: 200, unit: "gram", costPerBase: 7000 },
+                    { key: "cabai_rawit", name: "Cabai Rawit Merah (opsional pengusir)", baseAmount: 100, unit: "gram", costPerBase: 4000 },
+                    { key: "sabun_cair", name: "Sabun Cair / Detergen Lembut", baseAmount: 10, unit: "ml", costPerBase: 500 },
+                    { key: "air_bersih", name: "Air Bersih", baseAmount: 10, unit: "Liter", costPerBase: 0 }
+                ],
+                steps: [
+                    "Haluskan daun sirsak dan cabai rawit, lalu campurkan bersama rajangan tembakau.",
+                    "Rendam campuran ke dalam air bersih selama 24 jam penuh di wadah tertutup.",
+                    "Peras dan saring dua kali memakai kain saring rapat, lalu campurkan sabun cair sesaat sebelum dipakai."
+                ],
+                dilution: {
+                    biangMlPerTank16L: 1000,
+                    dosePerLiterWater: 65,
+                    method: "Semprotkan langsung ke pucuk tanaman dan koloni ulat pada sore hari. Hindari penyemprotan mendekati panen sayur (<5 hari)."
+                },
+                qualityCheck: {
+                    success: "Larutan berwarna cokelat teh pekat, aroma nikotin dan getah sirsak terasa kuat.",
+                    failure: "Warna memucat atau tidak ada efek saat disemprot karena direbus terlalu lama (merusak senyawa annonain).",
+                    fix: "Gunakan perendaman air dingin 24 jam tanpa perebusan suhu tinggi agar senyawa acetogenin sirsak tetap aktif."
+                }
+            },
+            {
+                id: "pesnab_gadung_tikus",
+                category: "Pesnab",
+                title: "Rodentisida & Pengusir Alami Umbi Gadung & Jengkol",
+                targetGroup: "Tikus & Keong",
+                targetLabel: "Tikus Sawah / Kebun & Keong Mas",
+                baseCapacity: 10,
+                capacityUnit: "kg",
+                capacityPresets: [2, 5, 10, 25],
+                fermentationDays: 2,
+                gasReleaseIntervalDays: 1,
+                commercialCompareName: "Rodentisida Antikoagulan Sintetis",
+                commercialCostPerBase: 60000,
+                ingredients: [
+                    { key: "umbi_gadung", name: "Umbi Gadung Segar (parut / cincang)", baseAmount: 4, unit: "kg", costPerBase: 10000 },
+                    { key: "dedak_padi", name: "Dedak Padi / Bekatul Halus", baseAmount: 4, unit: "kg", costPerBase: 12000 },
+                    { key: "ikan_asin", name: "Tepung Ikan Asin / Terasi (pemikat)", baseAmount: 0.5, unit: "kg", costPerBase: 8000 },
+                    { key: "air_bersih", name: "Air Secukupnya untuk Adonan Pelet", baseAmount: 1.5, unit: "Liter", costPerBase: 0 }
+                ],
+                steps: [
+                    "Gunakan sarung tangan karet; kupas dan parut umbi gadung segar hingga halus.",
+                    "Campurkan parutan umbi gadung dengan dedak padi dan tepung ikan asin sebagai aroma pemikat.",
+                    "Tambahkan air sedikit demi sedikit hingga kalis, bentuk bulatan pelet kecil, dan jemur kering."
+                ],
+                dilution: {
+                    biangMlPerTank16L: 0,
+                    dosePerLiterWater: 0,
+                    method: "Letakkan 3–5 butir pelet kering di jalur lintasan tikus, lubang aktif pematang, atau pinggir bedengan pada sore hari."
+                },
+                qualityCheck: {
+                    success: "Pelet kering keras, tidak berjamur hijau/putih, aroma terasi/ikan tetap tercium tajam.",
+                    failure: "Pelet lembek dan berjamur sehingga tikus enggan memakannya (jerah umpan).",
+                    fix: "Jemur ulang di bawah sinar matahari terik hingga kadar air <12% dan simpan di toples kedap udara."
+                }
+            },
+            {
+                id: "pesnab_cengkeh_jamur",
+                category: "Pesnab",
+                title: "Fungisida Nabati Ekstrak Cengkeh, Serai Wangi & Kunyit",
+                targetGroup: "Penyakit Jamur",
+                targetLabel: "Bercak Daun, Antraknosa (Patek) & Embun Tepung",
+                baseCapacity: 10,
+                capacityUnit: "Liter",
+                capacityPresets: [1, 5, 10, 16, 20],
+                fermentationDays: 3,
+                gasReleaseIntervalDays: 1,
+                commercialCompareName: "Fungisida Kontak Kimia",
+                commercialCostPerBase: 52000,
+                ingredients: [
+                    { key: "cengkeh", name: "Bunga / Daun Cengkeh Kering (haluskan)", baseAmount: 300, unit: "gram", costPerBase: 15000 },
+                    { key: "serai_wangi", name: "Batang & Daun Serai Wangi (memarkan)", baseAmount: 500, unit: "gram", costPerBase: 4000 },
+                    { key: "kunyit", name: "Rimpang Kunyit Tua (parut)", baseAmount: 400, unit: "gram", costPerBase: 4000 },
+                    { key: "sabun_cair", name: "Sabun Cair (Pengemulsi Minyak Atsiri)", baseAmount: 15, unit: "ml", costPerBase: 500 },
+                    { key: "air_bersih", name: "Air Bersih", baseAmount: 10, unit: "Liter", costPerBase: 0 }
+                ],
+                steps: [
+                    "Haluskan cengkeh, kunyit, dan serai wangi untuk memecah kelenjar minyak atsiri (eugenol & sitronelal).",
+                    "Rendam dalam air bersih selama 48–72 jam di wadah tertutup rapat.",
+                    "Saring larutan hingga jernih dan campurkan sabun cair sebagai pengemulsi sebelum disemprotkan."
+                ],
+                dilution: {
+                    biangMlPerTank16L: 1200,
+                    dosePerLiterWater: 75,
+                    method: "Semprotkan secara preventif setiap 7 hari sekali atau kuratif 3 hari sekali saat kelembapan udara tinggi."
+                },
+                qualityCheck: {
+                    success: "Cairan kuning kecokelatan jernih dengan aroma tajam eugenol cengkeh dan serai wangi.",
+                    failure: "Minyak atsiri mengapung terpisah di permukaan karena kurang pengemulsi.",
+                    fix: "Kocok kuat bersama sabun cair sebelum dituang ke tangki semprot."
+                }
+            },
+            {
+                id: "poc_vegetatif_gamal",
+                category: "POC_MOL",
+                title: "POC Vegetatif Tinggi Nitrogen (Daun Gamal, Kohe & Air Kelapa)",
+                targetGroup: "Fase Vegetatif",
+                targetLabel: "Pertumbuhan Daun, Tunas & Batang (Masa Vegetatif)",
+                baseCapacity: 20,
+                capacityUnit: "Liter",
+                capacityPresets: [5, 10, 20, 50, 100, 200],
+                fermentationDays: 14,
+                gasReleaseIntervalDays: 2,
+                commercialCompareName: "Pupuk Daun NPK Vegetatif Cair",
+                commercialCostPerBase: 85000,
+                ingredients: [
+                    { key: "daun_gamal", name: "Daun Gamal / Lamtoro Segar (cacah)", baseAmount: 4, unit: "kg", costPerBase: 0 },
+                    { key: "kohe_kambing", name: "Kotoran Kambing / Ayam Halus", baseAmount: 3, unit: "kg", costPerBase: 4000 },
+                    { key: "air_kelapa", name: "Air Kelapa Tua", baseAmount: 5, unit: "Liter", costPerBase: 5000 },
+                    { key: "air_leri", name: "Air Cucian Beras (Leri)", baseAmount: 10, unit: "Liter", costPerBase: 0 },
+                    { key: "molase", name: "Molase / Tetes Tebu / Gula Merah", baseAmount: 400, unit: "ml", costPerBase: 6000 },
+                    { key: "em4", name: "Bioaktivator EM4 / MOL", baseAmount: 200, unit: "ml", costPerBase: 5000 }
+                ],
+                steps: [
+                    "Cacah halus daun gamal/lamtoro agar cepat terurai mikroba.",
+                    "Larutkan molase dan EM4 ke dalam campuran air kelapa dan air cucian beras, diamkan 15 menit.",
+                    "Masukkan daun gamal dan kotoran ternak ke dalam jerigen/drum, lalu tuangkan larutan mikroba.",
+                    "Tutup rapat wadah (pasang selang aerasi ke botol air) dan fermentasikan selama 14 hari."
+                ],
+                dilution: {
+                    biangMlPerTank16L: 1600,
+                    dosePerLiterWater: 100,
+                    method: "Kocorkan 200–250 ml larutan encer ke pangkal perakaran setiap 7 hari sekali pada fase pertumbuhan vegetatif."
+                },
+                qualityCheck: {
+                    success: "Berwarna cokelat kehitaman, beraroma asam manis segar seperti tape/fermentasi buah, muncul lapisan putih tipis di permukaan.",
+                    failure: "Berbau busuk menyengat seperti bau got/bangkai dan muncul belatung.",
+                    fix: "Tambahkan 200 ml molase + segenggam dedak halus untuk menyeimbangkan rasio C/N, lalu tutup kembali rapat-rapat selama 7 hari."
+                }
+            },
+            {
+                id: "poc_generatif_pisang",
+                category: "POC_MOL",
+                title: "POC Generatif Tinggi Kalium & Fosfor (Sabut Kelapa, Kulit Pisang & Telur)",
+                targetGroup: "Fase Generatif",
+                targetLabel: "Pembungaan, Pembesaran Buah & Umbi (Fase Generatif)",
+                baseCapacity: 20,
+                capacityUnit: "Liter",
+                capacityPresets: [5, 10, 20, 50, 100],
+                fermentationDays: 21,
+                gasReleaseIntervalDays: 2,
+                commercialCompareName: "Pupuk Cair Kalium-Fosfat (MKP/KNO3 Cair)",
+                commercialCostPerBase: 95000,
+                ingredients: [
+                    { key: "sabut_kelapa", name: "Sabut Kelapa Tua (cacah/rendam)", baseAmount: 3, unit: "kg", costPerBase: 2000 },
+                    { key: "kulit_pisang", name: "Kulit Pisang / Bonggol Pisang (cacah)", baseAmount: 3, unit: "kg", costPerBase: 0 },
+                    { key: "cangkang_telur", name: "Cangkang Telur (sangrai & tumbuk tepung)", baseAmount: 500, unit: "gram", costPerBase: 2000 },
+                    { key: "molase", name: "Molase / Gula Merah Cair", baseAmount: 500, unit: "ml", costPerBase: 7500 },
+                    { key: "em4", name: "Bioaktivator EM4 / MOL Bonggol Pisang", baseAmount: 250, unit: "ml", costPerBase: 6000 },
+                    { key: "air_bersih", name: "Air Sumur / Air Cucian Beras", baseAmount: 15, unit: "Liter", costPerBase: 0 }
+                ],
+                steps: [
+                    "Cacah kecil sabut kelapa dan kulit/bonggol pisang; sangrai cangkang telur lalu tumbuk menjadi tepung halus.",
+                    "Masukkan seluruh bahan padat ke dalam drum fermentasi.",
+                    "Larutkan molase dan EM4 dalam air, tuangkan hingga merendam seluruh bahan, lalu tutup rapat selama 21 hari."
+                ],
+                dilution: {
+                    biangMlPerTank16L: 1200,
+                    dosePerLiterWater: 75,
+                    method: "Semprotkan ke daun atau kocorkan ke perakaran saat tanaman memasuki fase berbunga hingga pengisian buah."
+                },
+                qualityCheck: {
+                    success: "Cairan berwarna cokelat kemerahan tua (seperti teh pekat dari tanin sabut kelapa), aroma asam segar tape.",
+                    failure: "Fermentasi tidak berbuih sama sekali dan bahan masih keras setelah 14 hari.",
+                    fix: "Pastikan air bebas kaporit/klorin dan tambahkan 150 ml molase untuk mengaktifkan kembali bakteri asam laktat."
+                }
+            },
+            {
+                id: "mol_bonggol_pisang",
+                category: "POC_MOL",
+                title: "MOL (Mikroorganisme Lokal) Bonggol Pisang & Air Leri",
+                targetGroup: "Dekomposer Tanah",
+                targetLabel: "Starter Dekomposer Kompos & Perangsang Akar (Sitokinin)",
+                baseCapacity: 10,
+                capacityUnit: "Liter",
+                capacityPresets: [2, 5, 10, 20, 50],
+                fermentationDays: 14,
+                gasReleaseIntervalDays: 2,
+                commercialCompareName: "Bioaktivator Dekomposer Kemasan",
+                commercialCostPerBase: 45000,
+                ingredients: [
+                    { key: "bonggol_pisang", name: "Bonggol Pisang Segar (tumbuk/parut)", baseAmount: 3, unit: "kg", costPerBase: 0 },
+                    { key: "air_leri", name: "Air Cucian Beras Pertama (Leri)", baseAmount: 7, unit: "Liter", costPerBase: 0 },
+                    { key: "molase", name: "Gula Merah / Molase", baseAmount: 300, unit: "gram", costPerBase: 5000 },
+                    { key: "dedak_padi", name: "Dedak Halus / Bekatul", baseAmount: 250, unit: "gram", costPerBase: 1500 }
+                ],
+                steps: [
+                    "Kupas kulit luar bonggol pisang yang kotor, lalu parut atau tumbuk bagian dalamnya.",
+                    "Campurkan bonggol pisang halus, dedak, dan gula merah yang sudah dicairkan ke dalam air cucian beras.",
+                    "Simpan dalam jerigen tertutup dan buka tutup setiap 2 hari sekali untuk membuang tekanan gas CO₂."
+                ],
+                dilution: {
+                    biangMlPerTank16L: 1600,
+                    dosePerLiterWater: 100,
+                    method: "Gunakan 100 ml MOL per liter air sebagai starter pembuatan kompos padat atau kocor tanah pra-tanam."
+                },
+                qualityCheck: {
+                    success: "Berbau harum tape manis-asam, muncul miselium putih di permukaan, pH larutan turun ke 3.8–4.5.",
+                    failure: "Tumbuh jamur hitam pekat dan berbau tengik.",
+                    fix: "Buang lapisan jamur hitam di atas, tambahkan gula merah cair, dan pastikan wadah tertutup rapat dari udara luar."
+                }
+            },
+            {
+                id: "kompos_bokashi_standar",
+                category: "Kompos",
+                title: "Kompos Bokashi Matang Cepat (Kohe Kambing, Sekam & Dedak)",
+                targetGroup: "Dekomposer Tanah",
+                targetLabel: "Pembenah Tanah Gembur & Pupuk Dasar Pra-Tanam",
+                baseCapacity: 100,
+                capacityUnit: "kg",
+                capacityPresets: [25, 50, 100, 250, 500, 1000],
+                fermentationDays: 21,
+                gasReleaseIntervalDays: 7,
+                commercialCompareName: "Pupuk Organik Granul / Kompos Kemasan",
+                commercialCostPerBase: 150000,
+                ingredients: [
+                    { key: "kohe_kambing", name: "Kotoran Kambing / Sapi Halus", baseAmount: 60, unit: "kg", costPerBase: 24000 },
+                    { key: "sekam_padi", name: "Sekam Padi / Arang Sekam", baseAmount: 25, unit: "kg", costPerBase: 7500 },
+                    { key: "dedak_padi", name: "Dedak Padi / Bekatul", baseAmount: 10, unit: "kg", costPerBase: 25000 },
+                    { key: "dolomit", name: "Kapur Dolomit / Abu Dapur (penyangga pH)", baseAmount: 5, unit: "kg", costPerBase: 5000 },
+                    { key: "molase", name: "Molase / Tetes Tebu", baseAmount: 500, unit: "ml", costPerBase: 7500 },
+                    { key: "em4", name: "EM4 Pertanian / MOL", baseAmount: 500, unit: "ml", costPerBase: 12000 },
+                    { key: "air_bersih", name: "Air Bersih (Target Kelembapan 55%)", baseAmount: 25, unit: "Liter", costPerBase: 0 }
+                ],
+                steps: [
+                    "Hamparkan kotoran ternak, sekam padi, dedak, dan dolomit secara berlapis lalu aduk hingga tercampur rata.",
+                    "Larutkan EM4 dan molase ke dalam air bersih, diamkan 15 menit agar mikroba aktif.",
+                    "Siramkan larutan secara merata sambil membalik adonan hingga mencapai kadar air 50–60% (bila dikepal tidak meneteskan air).",
+                    "Tutup rapat tumpukan dengan terpal dan lakukan pembalikan aerasi setiap 7 hari sekali hingga suhu turun normal."
+                ],
+                dilution: {
+                    biangMlPerTank16L: 0,
+                    dosePerLiterWater: 0,
+                    method: "Taburkan 1–2 kg per lubang tanam atau 10–15 Ton/Ha saat pengolahan tanah 1–2 minggu sebelum tanam."
+                },
+                qualityCheck: {
+                    success: "Warna cokelat kehitaman seperti tanah hutan, tekstur remah gembur, tidak panas lagi (<35°C), dan berbau humus tanah segar.",
+                    failure: "Masih terasa sangat panas (>50°C), basah becek, dan berbau amonia tajam.",
+                    fix: "Buka terpal, balik tumpukan untuk menurunkan suhu & menguapkan amonia, serta tambahkan sekam kering bila terlalu basah."
+                }
+            },
+            {
+                id: "kompos_trichoderma",
+                category: "Kompos",
+                title: "Kompos Hayati Trichoderma (Pencegah Layu Fusarium & Akar Gada)",
+                targetGroup: "Penyakit Jamur",
+                targetLabel: "Antagonis Jamur Tular Tanah & Pupuk Dasar Hortikultura",
+                baseCapacity: 100,
+                capacityUnit: "kg",
+                capacityPresets: [25, 50, 100, 250, 500],
+                fermentationDays: 21,
+                gasReleaseIntervalDays: 7,
+                commercialCompareName: "Fungisida Tanah + Kompos Hayati",
+                commercialCostPerBase: 220000,
+                ingredients: [
+                    { key: "kompos_dasar", name: "Kotoran Sapi Matang / Kompos Dasar", baseAmount: 70, unit: "kg", costPerBase: 35000 },
+                    { key: "sekam_bakar", name: "Arang Sekam / Sekam Bakar", baseAmount: 20, unit: "kg", costPerBase: 12000 },
+                    { key: "dedak_padi", name: "Dedak Halus (Media Tumbuh Trichoderma)", baseAmount: 8, unit: "kg", costPerBase: 20000 },
+                    { key: "trichoderma", name: "Starter Agens Hayati Trichoderma sp.", baseAmount: 2, unit: "kg", costPerBase: 30000 },
+                    { key: "air_bersih", name: "Air Bersih Non-Kaporit", baseAmount: 20, unit: "Liter", costPerBase: 0 }
+                ],
+                steps: [
+                    "Campurkan kompos dasar, arang sekam, dan dedak halus di tempat teduh yang terlindung dari sinar matahari langsung.",
+                    "Taburkan starter Trichoderma sp. secara merata lalu percikkan air bersih hingga lembap (kelembapan ±55%).",
+                    "Tutup menggunakan karung goni atau terpal berpori dan inkubasi selama 14–21 hari hingga tumbuh hifa hijau keputihan."
+                ],
+                dilution: {
+                    biangMlPerTank16L: 0,
+                    dosePerLiterWater: 0,
+                    method: "Berikan 250–500 gram per lubang tanam cabai, melon, atau tomat sebelum pindah tanam."
+                },
+                qualityCheck: {
+                    success: "Terlihat serabut jamur berwarna hijau muda/putih merata pada butiran dedak dan sekam, berbau segar khas jamur.",
+                    failure: "Tumpukan kering kerontang sehingga spora Trichoderma dorman (tidak berkembang).",
+                    fix: "Percikkan air bersih secukupnya dan jaga tumpukan tetap teduh (suhu optimal pertumbuhan Trichoderma 25–30°C)."
+                }
+            }
+        ];
+
+        const SEARCHABLE_INGREDIENTS = [
+            { key: "daun_mimba", label: "Daun Mimba" },
+            { key: "bawang_putih", label: "Bawang Putih" },
+            { key: "lengkuas", label: "Lengkuas / Laos" },
+            { key: "daun_sirsak", label: "Daun Sirsak" },
+            { key: "tembakau", label: "Tembakau / Puntung" },
+            { key: "cabai_rawit", label: "Cabai Rawit" },
+            { key: "umbi_gadung", label: "Umbi Gadung" },
+            { key: "cengkeh", label: "Cengkeh" },
+            { key: "serai_wangi", label: "Serai Wangi" },
+            { key: "kunyit", label: "Kunyit" },
+            { key: "air_leri", label: "Air Cucian Beras (Leri)" },
+            { key: "air_kelapa", label: "Air Kelapa Tua" },
+            { key: "bonggol_pisang", label: "Bonggol / Kulit Pisang" },
+            { key: "daun_gamal", label: "Daun Gamal / Lamtoro" },
+            { key: "kohe_kambing", label: "Kotoran Kambing / Sapi" },
+            { key: "sekam_padi", label: "Sekam Padi / Arang Sekam" },
+            { key: "dedak_padi", label: "Dedak / Bekatul" },
+            { key: "sabut_kelapa", label: "Sabut Kelapa" },
+            { key: "cangkang_telur", label: "Cangkang Telur" },
+            { key: "molase", label: "Molase / Gula Merah" },
+            { key: "em4", label: "EM4 / Starter Hayati" }
+        ];
+
+        const CN_MATERIALS = [
+            { id: "sekam", name: "Sekam Padi Kering", group: "Cokelat (Karbon)", cn: 85, moisture: 12 },
+            { id: "jerami", name: "Jerami Padi / Daun Kering", group: "Cokelat (Karbon)", cn: 65, moisture: 15 },
+            { id: "serbuk_kayu", name: "Serbuk Gergaji Kayu", group: "Cokelat (Karbon)", cn: 150, moisture: 15 },
+            { id: "sabut", name: "Sabut Kelapa / Cocopeat", group: "Cokelat (Karbon)", cn: 90, moisture: 20 },
+            { id: "dedak", name: "Dedak Padi / Bekatul", group: "Penyeimbang", cn: 22, moisture: 12 },
+            { id: "kohe_kambing", name: "Kotoran Kambing / Domba", group: "Hijau (Nitrogen)", cn: 16, moisture: 40 },
+            { id: "kohe_sapi", name: "Kotoran Sapi Segar", group: "Hijau (Nitrogen)", cn: 18, moisture: 65 },
+            { id: "kohe_ayam", name: "Kotoran Ayam", group: "Hijau (Nitrogen)", cn: 10, moisture: 45 },
+            { id: "hijauan", name: "Sisa Sayuran / Daun Gamal", group: "Hijau (Nitrogen)", cn: 15, moisture: 78 }
+        ];
+
+        const ACTIVE_COMPOUNDS_DB = [
+            {
+                name: "Azadirachtin (Daun & Biji Mimba)",
+                type: "Insektisida Nabati",
+                badge: "bg-pine-100 text-pine-900",
+                mechanism: "Bekerja sebagai antifeedant (menghilangkan nafsu makan serangga), mengganggu hormon ganti kulit (ekdison) larva, dan menghambat penetasan telur kutu kebul serta thrips."
+            },
+            {
+                name: "Allicin & Senyawa Sulfur (Bawang Putih)",
+                type: "Repelan & Bakterisida Alami",
+                badge: "bg-amber-100 text-amber-900",
+                mechanism: "Aroma menyengat menutupi bau tanaman inang (kamuflase aroma) sehingga hama penghisap gagal menemukan tanaman, sekaligus menekan spora jamur dan bakteri permukaan daun."
+            },
+            {
+                name: "Annonain & Acetogenin (Daun & Biji Sirsak)",
+                type: "Racun Perut & Kontak Ulat",
+                badge: "bg-rose-100 text-rose-900",
+                mechanism: "Menghambat produksi energi (ATP) sel saraf serangga pemakan daun seperti ulat grayak (Spodoptera litura) dan ulat krop kubis."
+            },
+            {
+                name: "Eugenol & Sitronelal (Cengkeh & Serai Wangi)",
+                type: "Fungisida & Akarisida Nabati",
+                badge: "bg-purple-100 text-purple-900",
+                mechanism: "Merusak dinding sel hifa jamur patogen (Colletotrichum/Cercospora) dan melumpuhkan sistem pernapasan tungau merah."
+            },
+            {
+                name: "Dioscorin & Asam Sianida (Umbi Gadung)",
+                type: "Rodentisida Alami",
+                badge: "bg-stone-200 text-zinc-900",
+                mechanism: "Menyerang sistem saraf pusat dan pernapasan hama pengerat (tikus sawah/kebun) bila dikonsumsi dalam bentuk umpan pelet kering."
+            },
+            {
+                name: "Trichoderma sp. & Bakteri Asam Laktat (MOL)",
+                type: "Agens Hayati & Dekomposer",
+                badge: "bg-sky-100 text-sky-900",
+                mechanism: "Trichoderma memparasit jamur patogen tular tanah (Fusarium & Phytophthora), sedangkan bakteri asam laktat & ragi dalam MOL mempercepat pelapukan selulosa menjadi hara tersedia."
+            }
+        ];
+
+        // =========================================================================
+        // B. DATA PESTIGUARD PRO
+        // =========================================================================
+        const PESTICIDE_DB = [
+            {
+                id: "abamektin",
+                activeName: "Abamektin (Abamectin)",
+                concentration: "18 g/L",
+                formulation: "EC",
+                typeGroup: "Insektisida",
+                subGroup: "Insektisida & Akarisida",
+                modeOfAction: "Translaminar",
+                modeDesc: "Menembus jaringan daun dari permukaan atas ke bawah daun dan bekerja sebagai racun kontak serta racun lambung.",
+                codeSystem: "IRAC",
+                groupCode: "Grup 6",
+                groupName: "Avermektin (Aktivator Saluran Klorida)",
+                crops: ["Cabai", "Melon", "Bawang Merah", "Padi"],
+                targetPests: ["Thrips", "Tungau Merah", "Kutu Daun (Aphids)", "Penggorok Daun (Liriomyza)", "Wereng Cokelat"],
+                brands: ["Demolish 18 EC", "Agrimec 18 EC", "Numectin 18 EC", "Bamex 18 EC", "Alfamec 18 EC"],
+                defaultDosePerLiter: 1.0,
+                doseUnit: "ml",
+                doseRangeText: "0,5 – 1,0 ml/Liter air",
+                packSizeMl: 100,
+                phiDays: 7,
+                whoClass: "Kelas II (Cukup Berbahaya)",
+                whoColor: "kuning",
+                ppe: ["Masker Respirator", "Sarung Tangan Nitril", "Kacamata Pelindung", "Baju Lengan Panjang"],
+                regExample: "RI. 01010120042115"
+            },
+            {
+                id: "imidakloprid",
+                activeName: "Imidakloprid (Imidacloprid)",
+                concentration: "200 g/L",
+                formulation: "SL",
+                typeGroup: "Insektisida",
+                subGroup: "Insektisida Sistemik",
+                modeOfAction: "Sistemik",
+                modeDesc: "Diserap akar dan daun lalu ditranslokasikan ke seluruh jaringan tanaman (akropetal); sangat efektif untuk hama penusuk-penghisap.",
+                codeSystem: "IRAC",
+                groupCode: "Grup 4A",
+                groupName: "Neonikotinoid",
+                crops: ["Cabai", "Melon", "Padi", "Kelapa Sawit"],
+                targetPests: ["Kutu Kebul (Bemisia tabaci)", "Thrips", "Kutu Daun (Aphids)", "Wereng Batang Cokelat"],
+                brands: ["Confidor 200 SL", "Winder 25 WP", "Besvidor 25 WP", "Topdor 25 WP", "Imidor 200 SL"],
+                defaultDosePerLiter: 1.0,
+                doseUnit: "ml",
+                doseRangeText: "0,75 – 1,5 ml/Liter air",
+                packSizeMl: 100,
+                phiDays: 14,
+                whoClass: "Kelas II (Cukup Berbahaya)",
+                whoColor: "kuning",
+                ppe: ["Masker Respirator", "Sarung Tangan Nitril", "Baju Lengan Panjang"],
+                regExample: "RI. 01010119961273"
+            },
+            {
+                id: "spinetoram",
+                activeName: "Spinetoram",
+                concentration: "120 g/L",
+                formulation: "SC",
+                typeGroup: "Insektisida",
+                subGroup: "Insektisida Semi-Sintetik",
+                modeOfAction: "Translaminar",
+                modeDesc: "Bekerja cepat pada sistem saraf serangga (kontak & lambung) dengan aktivitas translaminar kuat namun relatif ramah musuh alami.",
+                codeSystem: "IRAC",
+                groupCode: "Grup 5",
+                groupName: "Spinosin",
+                crops: ["Cabai", "Bawang Merah", "Melon"],
+                targetPests: ["Thrips", "Ulat Grayak (Spodoptera)", "Penggorok Daun (Liriomyza)", "Ulat Buah"],
+                brands: ["Endure 120 SC", "Radiant 120 SC"],
+                defaultDosePerLiter: 0.75,
+                doseUnit: "ml",
+                doseRangeText: "0,5 – 1,0 ml/Liter air",
+                packSizeMl: 100,
+                phiDays: 3,
+                whoClass: "Kelas U (Tidak Berbahaya dalam Penggunaan Normal)",
+                whoColor: "hijau",
+                ppe: ["Masker Standar", "Sarung Tangan", "Baju Lengan Panjang"],
+                regExample: "RI. 01010120114082"
+            },
+            {
+                id: "profenofos",
+                activeName: "Profenofos",
+                concentration: "500 g/L",
+                formulation: "EC",
+                typeGroup: "Insektisida",
+                subGroup: "Insektisida Organofosfat",
+                modeOfAction: "Kontak",
+                modeDesc: "Racun kontak dan lambung dengan efek knockdown (menjatuhkan hama) sangat cepat serta memiliki efek ovicida (mematikan telur).",
+                codeSystem: "IRAC",
+                groupCode: "Grup 1B",
+                groupName: "Organofosfat (Penghambat Asetilkolinesterase)",
+                crops: ["Cabai", "Bawang Merah", "Melon"],
+                targetPests: ["Ulat Grayak (Spodoptera)", "Ulat Buah", "Thrips", "Kutu Daun (Aphids)"],
+                brands: ["Curacron 500 EC", "Calebron 500 EC", "Profile 430 EC", "Sankill 500 EC"],
+                defaultDosePerLiter: 2.0,
+                doseUnit: "ml",
+                doseRangeText: "1,5 – 2,5 ml/Liter air",
+                packSizeMl: 250,
+                phiDays: 14,
+                whoClass: "Kelas II (Cukup Berbahaya)",
+                whoColor: "kuning",
+                ppe: ["Masker Respirator", "Sarung Tangan Nitril", "Kacamata Pelindung", "Sepatu Boot"],
+                regExample: "RI. 0101011983622"
+            },
+            {
+                id: "emamektin",
+                activeName: "Emamektin Benzoat (Emamectin Benzoate)",
+                concentration: "30 g/L",
+                formulation: "EC",
+                typeGroup: "Insektisida",
+                subGroup: "Insektisida Khusus Ulat",
+                modeOfAction: "Translaminar",
+                modeDesc: "Sangat spesifik menghentikan aktivitas makan larva Lepidoptera dalam hitungan jam setelah terpapar.",
+                codeSystem: "IRAC",
+                groupCode: "Grup 6",
+                groupName: "Avermektin",
+                crops: ["Cabai", "Bawang Merah", "Padi", "Kelapa Sawit"],
+                targetPests: ["Ulat Grayak (Spodoptera)", "Ulat Buah", "Penggerek Batang Padi", "Ulat Api Sawit"],
+                brands: ["Proclaim 5 SG", "Siklon 5.7 WG", "Manuver 400 SL", "Metindo / Emacel 30 EC"],
+                defaultDosePerLiter: 1.0,
+                doseUnit: "ml",
+                doseRangeText: "0,75 – 1,5 ml/Liter air",
+                packSizeMl: 100,
+                phiDays: 7,
+                whoClass: "Kelas II (Cukup Berbahaya)",
+                whoColor: "kuning",
+                ppe: ["Masker Respirator", "Sarung Tangan Nitril", "Baju Lengan Panjang"],
+                regExample: "RI. 01010120083219"
+            },
+            {
+                id: "klorantraniliprol",
+                activeName: "Klorantraniliprol (Chlorantraniliprole)",
+                concentration: "50 g/L",
+                formulation: "SC",
+                typeGroup: "Insektisida",
+                subGroup: "Insektisida Diamida",
+                modeOfAction: "Sistemik",
+                modeDesc: "Mengganggu reseptor ryanodine otot serangga sehingga ulat lumpuh dan berhenti makan seketika; aman bagi lebah & predator.",
+                codeSystem: "IRAC",
+                groupCode: "Grup 28",
+                groupName: "Diamida",
+                crops: ["Padi", "Cabai", "Bawang Merah", "Kelapa Sawit"],
+                targetPests: ["Penggerek Batang Padi", "Ulat Grayak (Spodoptera)", "Ulat Buah", "Ulat Api Sawit"],
+                brands: ["Prevathon 50 SC", "Virtako 300 SC (Campuran)", "Ferterra 0.4 GR"],
+                defaultDosePerLiter: 1.5,
+                doseUnit: "ml",
+                doseRangeText: "1,0 – 2,0 ml/Liter air",
+                packSizeMl: 250,
+                phiDays: 7,
+                whoClass: "Kelas U (Aman / Hijau)",
+                whoColor: "hijau",
+                ppe: ["Masker Standar", "Sarung Tangan", "Baju Lengan Panjang"],
+                regExample: "RI. 01010120093491"
+            },
+            {
+                id: "mankozeb",
+                activeName: "Mankozeb (Mancozeb)",
+                concentration: "80%",
+                formulation: "WP",
+                typeGroup: "Fungisida",
+                subGroup: "Fungisida Protektif Multi-Site",
+                modeOfAction: "Kontak",
+                modeDesc: "Membentuk lapisan pelindung di permukaan daun/buah untuk mencegah perkecambahan spora jamur; risiko resistensi sangat rendah.",
+                codeSystem: "FRAC",
+                groupCode: "Grup M03",
+                groupName: "Ditiokarbamat (Multi-Site Contact)",
+                crops: ["Cabai", "Melon", "Bawang Merah", "Padi"],
+                targetPests: ["Antraknosa (Patek)", "Bercak Daun (Cercospora)", "Busuk Daun (Phytophthora)", "Embun Bulu"],
+                brands: ["Dithane M-45 80 WP", "Manzate 82 WP", "Victory 80 WP", "Vondozeb 80 WP"],
+                defaultDosePerLiter: 2.5,
+                doseUnit: "gram",
+                doseRangeText: "2,0 – 3,0 gram/Liter air",
+                packSizeMl: 500,
+                phiDays: 7,
+                whoClass: "Kelas U (Aman / Hijau)",
+                whoColor: "hijau",
+                ppe: ["Masker Debu/Respirator", "Sarung Tangan", "Kacamata Pelindung"],
+                regExample: "RI. 010201197449"
+            },
+            {
+                id: "propineb",
+                activeName: "Propineb",
+                concentration: "70%",
+                formulation: "WP",
+                typeGroup: "Fungisida",
+                subGroup: "Fungisida Kontak + Zinc",
+                modeOfAction: "Kontak",
+                modeDesc: "Fungisida protektif spektrum luas yang dilengkapi unsur mikro Zinc (Zn) untuk menghijaukan dan memperkuat jaringan daun.",
+                codeSystem: "FRAC",
+                groupCode: "Grup M03",
+                groupName: "Ditiokarbamat (Multi-Site Contact)",
+                crops: ["Cabai", "Melon", "Bawang Merah", "Padi"],
+                targetPests: ["Antraknosa (Patek)", "Bercak Ungu (Trotol)", "Busuk Daun (Phytophthora)", "Blas Padi"],
+                brands: ["Antracol 70 WP", "Ziflo 76 WG", "Prozeb 70 WP"],
+                defaultDosePerLiter: 2.5,
+                doseUnit: "gram",
+                doseRangeText: "2,0 – 3,0 gram/Liter air",
+                packSizeMl: 500,
+                phiDays: 7,
+                whoClass: "Kelas U (Aman / Hijau)",
+                whoColor: "hijau",
+                ppe: ["Masker Standar", "Sarung Tangan", "Baju Lengan Panjang"],
+                regExample: "RI. 010201197468"
+            },
+            {
+                id: "azoksistrobin_difenokonazol",
+                activeName: "Azoksistrobin + Difenokonazol",
+                concentration: "200 + 125 g/L",
+                formulation: "SC",
+                typeGroup: "Fungisida",
+                subGroup: "Fungisida Sistemik Ganda",
+                modeOfAction: "Sistemik",
+                modeDesc: "Kombinasi dua bahan aktif sistemik & translaminar yang menghentikan respirasi mitokondria dan sintesis sterol jamur (kuratif & preventif).",
+                codeSystem: "FRAC",
+                groupCode: "Grup 11 + 3",
+                groupName: "Strobilurin (QoI) + Triazol (DMI)",
+                crops: ["Cabai", "Padi", "Melon", "Bawang Merah"],
+                targetPests: ["Antraknosa (Patek)", "Blas Padi (Pyricularia)", "Embun Tepung (Powdery Mildew)", "Bercak Ungu (Trotol)"],
+                brands: ["Amistartop 325 SC", "Tandem 325 SC", "Bumper / Score + Amistar"],
+                defaultDosePerLiter: 1.0,
+                doseUnit: "ml",
+                doseRangeText: "0,75 – 1,25 ml/Liter air",
+                packSizeMl: 100,
+                phiDays: 10,
+                whoClass: "Kelas III (Perhatian / Biru)",
+                whoColor: "biru",
+                ppe: ["Masker Standar", "Sarung Tangan Nitril", "Baju Lengan Panjang"],
+                regExample: "RI. 01020120052248"
+            },
+            {
+                id: "glifosat",
+                activeName: "Isopropil Amina Glifosat",
+                concentration: "486 g/L",
+                formulation: "SL",
+                typeGroup: "Herbisida",
+                subGroup: "Herbisida Sistemik Purna Tumbuh",
+                modeOfAction: "Sistemik",
+                modeDesc: "Diserap melalui daun hijau gulma dan ditranslokasikan sampai ke titik tumbuh akar/rimpang sehingga gulma mati tuntas.",
+                codeSystem: "HRAC",
+                groupCode: "Grup 9",
+                groupName: "Inhibitor Enzim EPSPS",
+                crops: ["Kelapa Sawit", "Padi (Olah Tanah)", "Cabai (Antar Bedengan)"],
+                targetPests: ["Alang-alang (Imperata cylindrica)", "Rumput Teki", "Gulma Berdaun Sempit & Lebar"],
+                brands: ["Roundup Biosorb 486 SL", "Kleenup 480 SL", "Supremo 480 SL", "Sidamin / Bablas"],
+                defaultDosePerLiter: 5.0,
+                doseUnit: "ml",
+                doseRangeText: "4,0 – 7,5 ml/Liter air (60–120 ml/tangki)",
+                packSizeMl: 1000,
+                phiDays: 14,
+                whoClass: "Kelas III (Perhatian / Biru)",
+                whoColor: "biru",
+                ppe: ["Masker Standar", "Sarung Tangan Karet", "Sepatu Boot", "Corong Pelindung Nozzle"],
+                regExample: "RI. 0103011977273"
+            }
+        ];
+
+        const FORMULATION_DICTIONARY = [
+            {
+                code: "WP (Wettable Powder)",
+                mixOrder: 1,
+                texture: "Tepung halus yang disuspensikan dalam air",
+                dissolveTip: "WAJIB dilarutkan lebih dulu di dalam ember kecil (pre-slurry) sambil diaduk rata sebelum dituang ke tangki agar tidak menyumbat nozzle."
+            },
+            {
+                code: "WG / WDG (Water Dispersible Granule)",
+                mixOrder: 1,
+                texture: "Butiran mikro mudah larut tanpa debu",
+                dissolveTip: "Masukkan pada urutan pertama setelah tangki terisi air ½ bagian, aduk hingga butiran pecah sempurna."
+            },
+            {
+                code: "SC (Suspension Concentrate)",
+                mixOrder: 2,
+                texture: "Cairan pekat kental berwarna putih/susu",
+                dissolveTip: "Kocok botol terlebih dahulu sebelum ditakar. Masukkan pada urutan kedua setelah formulasi WP/WG larut sempurna."
+            },
+            {
+                code: "EC (Emulsifiable Concentrate)",
+                mixOrder: 3,
+                texture: "Pekatan berbasis pelarut organik (membentuk emulsi putih susu di air)",
+                dissolveTip: "Masukkan pada urutan ketiga setelah SC. Hindari mencampur dua jenis EC berdosis tinggi sekaligus pada cuaca terik karena rawan fitotoksisitas (daun terbakar)."
+            },
+            {
+                code: "SL (Soluble Liquid)",
+                mixOrder: 4,
+                texture: "Larutan jernih yang larut sempurna dalam air",
+                dissolveTip: "Dimasukkan pada urutan akhir bersama perekat/perata non-ionik, lalu penuhkan tangki dengan air bersih."
+            },
+            {
+                code: "OD (Oil Dispersion)",
+                mixOrder: 3,
+                texture: "Dispersi bahan aktif dalam minyak nabati",
+                dissolveTip: "Kocok kuat sebelum dituang; memiliki daya rekat tinggi sehingga tidak perlu tambahan perekat berlebihan."
+            }
+        ];
+
+        // =========================================================================
+        // C. STATE APLIKASI & LOCALSTORAGE
+        // =========================================================================
+        let activeAppModule = "bioracik";
+
+        // BioRacik State
+        let activeCategoryTab = "Pesnab";
+        let selectedRecipeId = "pesnab_mimba_bawang";
+        let currentTargetScale = 16;
+        let selectedUserIngredients = ["daun_mimba", "bawang_putih", "air_leri"];
+        let cnMixList = [
+            { uid: 1, matId: "kohe_kambing", weight: 60 },
+            { uid: 2, matId: "sekam", weight: 25 },
+            { uid: 3, matId: "dedak", weight: 10 }
+        ];
+        let savedTrackers = JSON.parse(localStorage.getItem("bioracik_trackers") || "[]");
+        let favoriteIds = JSON.parse(localStorage.getItem("bioracik_favorites") || "[]");
+
+        // Pestisida State
+        let currentSearchDoor = "opt";
+        let selectedPesticideId = "abamektin";
+        let rotationExcludeCode = null;
+        let tankCapacityLiters = 16;
+        let tanksPerHectare = 25;
+        let customDosePerLiter = 1.0;
+        let tankMixIds = ["mankozeb", "abamektin"];
+        let savedBookmarks = JSON.parse(localStorage.getItem("pestiguard_bookmarks") || "[]");
+
+        // =========================================================================
+        // D. NAVIGATION, SHEET & TOAST CONTROLLER
+        // =========================================================================
+        function showToast(msg, type = "success") {
+            const container = document.getElementById("toastContainer");
+            const el = document.createElement("div");
+            const bg = type === "success" ? "bg-zinc-900 border-zinc-700" : type === "warning" ? "bg-amber-900 border-amber-700" : "bg-rose-900 border-rose-700";
+            el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border text-white text-xs font-semibold shadow-2xl animate-view ${bg}`;
+            el.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400 shrink-0"></i><span>${msg}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        function openMobileDetailSheet(wrapperId) {
+            if (window.innerWidth < 1024) {
+                const wrap = document.getElementById(wrapperId);
+                if (wrap) {
+                    wrap.classList.remove("hidden");
+                    document.body.style.overflow = "hidden";
+                }
+            }
+        }
+
+        function closeMobileDetailSheet(wrapperId) {
+            const wrap = document.getElementById(wrapperId);
+            if (wrap) {
+                wrap.classList.add("hidden");
+                document.body.style.overflow = "";
+            }
+        }
+
+        function switchAppModule(moduleName) {
+            activeAppModule = moduleName;
+            const isBio = moduleName === "bioracik";
+
+            // Dynamic Brand Identity Morphing
+            const iconBox = document.getElementById("brandBadgeIcon");
+            const accentText = document.getElementById("brandAccentText");
+            const tagline = document.getElementById("headerTagline");
+
+            if (isBio) {
+                iconBox.className = "w-10 h-10 rounded-2xl bg-pine-900 text-amber-300 flex items-center justify-center shrink-0 shadow-pill transition-colors duration-300";
+                iconBox.innerHTML = `<i data-lucide="sprout" class="w-5 h-5 stroke-[2.3]"></i>`;
+                accentText.textContent = "Racik";
+                accentText.className = "text-pine-700";
+                tagline.textContent = "Formulasi Organik, Nabati & Kompos";
+            } else {
+                iconBox.className = "w-10 h-10 rounded-2xl bg-terra-700 text-amber-200 flex items-center justify-center shrink-0 shadow-pill transition-colors duration-300";
+                iconBox.innerHTML = `<i data-lucide="shield-alert" class="w-5 h-5 stroke-[2.3]"></i>`;
+                accentText.textContent = "Guard";
+                accentText.className = "text-terra-700";
+                tagline.textContent = "Bahan Aktif, Rotasi IRAC/FRAC & Dosis";
+            }
+
+            // Switcher Buttons
+            document.getElementById("mod-btn-bioracik").className = isBio
+                ? "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-extrabold bg-pine-900 text-white shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
+                : "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-extrabold text-zinc-600 hover:text-zinc-900 transition-all cursor-pointer flex items-center gap-1.5";
+            document.getElementById("mod-btn-pestiguard").className = !isBio
+                ? "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-extrabold bg-terra-700 text-white shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
+                : "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-extrabold text-zinc-600 hover:text-zinc-900 transition-all cursor-pointer flex items-center gap-1.5";
+
+            // Desktop Navs
+            document.getElementById("desktopSubNav-bioracik").classList.toggle("hidden", !isBio);
+            document.getElementById("desktopSubNav-bioracik").classList.toggle("flex", isBio);
+            document.getElementById("desktopSubNav-pestiguard").classList.toggle("hidden", isBio);
+            document.getElementById("desktopSubNav-pestiguard").classList.toggle("flex", !isBio);
+
+            // Mobile Bottom Docks
+            document.getElementById("mobBottomNav-bioracik").classList.toggle("hidden", !isBio);
+            document.getElementById("mobBottomNav-pestiguard").classList.toggle("hidden", isBio);
+
+            // Modules
+            document.getElementById("module-bioracik").classList.toggle("hidden", !isBio);
+            document.getElementById("module-pestiguard").classList.toggle("hidden", isBio);
+
+            closeMobileDetailSheet("bioDetailWrapper");
+            closeMobileDetailSheet("pestiDetailWrapper");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            lucide.createIcons();
+        }
+
+        function switchBioView(viewName) {
+            ["katalog", "pencari", "cn_calc", "tracker", "edukasi"].forEach(v => {
+                document.getElementById(`bio-view-${v}`).classList.add("hidden");
+                const dBtn = document.getElementById(`d-bio-${v}`);
+                const mBtn = document.getElementById(`m-bio-${v}`);
+                if (dBtn) dBtn.className = "px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:bg-stone-200/80 transition cursor-pointer flex items-center gap-1.5";
+                if (mBtn) mBtn.className = "relative flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 transition";
+            });
+            document.getElementById(`bio-view-${viewName}`).classList.remove("hidden");
+            const activeD = document.getElementById(`d-bio-${viewName}`);
+            const activeM = document.getElementById(`m-bio-${viewName}`);
+            if (activeD) activeD.className = "px-3.5 py-1.5 rounded-full text-xs font-bold bg-zinc-900 text-white transition cursor-pointer flex items-center gap-1.5";
+            if (activeM) activeM.className = "relative flex flex-col items-center justify-center py-1.5 rounded-xl bg-pine-700 text-white transition";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            if (viewName === "tracker") renderTrackerAndFavorites();
+            lucide.createIcons();
+        }
+
+        function switchPestiView(viewName) {
+            ["search_calc", "database_table", "tank_mix", "bookmarks"].forEach(v => {
+                document.getElementById(`pesti-view-${v}`).classList.add("hidden");
+                const dBtn = document.getElementById(`d-pesti-${v}`);
+                const mBtn = document.getElementById(`m-pesti-${v}`);
+                if (dBtn) dBtn.className = "px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:bg-stone-200/80 transition cursor-pointer flex items-center gap-1.5";
+                if (mBtn) mBtn.className = "relative flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 transition";
+            });
+            document.getElementById(`pesti-view-${viewName}`).classList.remove("hidden");
+            const activeD = document.getElementById(`d-pesti-${viewName}`);
+            const activeM = document.getElementById(`m-pesti-${viewName}`);
+            if (activeD) activeD.className = "px-3.5 py-1.5 rounded-full text-xs font-bold bg-terra-700 text-white transition cursor-pointer flex items-center gap-1.5";
+            if (activeM) activeM.className = "relative flex flex-col items-center justify-center py-1.5 rounded-xl bg-terra-600 text-white transition";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            if (viewName === "database_table") renderMasterDatabaseTable();
+            if (viewName === "tank_mix") renderTankMixView();
+            if (viewName === "bookmarks") renderBookmarksView();
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // E. ENGINE MODUL 1: BIORACIK TANI
+        // =========================================================================
+        function setRecipeCategoryTab(cat) {
+            activeCategoryTab = cat;
+            ["Pesnab", "POC_MOL", "Kompos"].forEach(c => {
+                const btn = document.getElementById(`cat-tab-${c}`);
+                btn.className = c === cat
+                    ? "px-4 py-2.5 rounded-2xl text-xs font-extrabold bg-pine-900 text-white transition cursor-pointer flex items-center gap-2 shrink-0"
+                    : "px-4 py-2.5 rounded-2xl text-xs font-extrabold bg-stone-100 text-zinc-700 hover:bg-stone-200 transition cursor-pointer flex items-center gap-2 shrink-0";
+            });
+            const headerLabels = {
+                Pesnab: "Formula Pestisida Nabati",
+                POC_MOL: "Formula POC & Mikroorganisme Lokal",
+                Kompos: "Formula Kompos Padat & Hayati"
+            };
+            document.getElementById("recipeListHeader").textContent = headerLabels[cat];
+            const firstInCat = RECIPES_DB.find(r => r.category === cat);
+            if (firstInCat) selectRecipe(firstInCat.id, false);
+            renderRecipeList();
+        }
+
+        function renderRecipeList() {
+            const targetFilter = document.getElementById("problemTargetFilter").value;
+            const listEl = document.getElementById("recipeCardsList");
+            const filtered = RECIPES_DB.filter(r => {
+                const matchCat = r.category === activeCategoryTab;
+                const matchTarget = targetFilter === "ALL" || r.targetGroup === targetFilter;
+                return matchCat && matchTarget;
+            });
+            document.getElementById("recipeListCount").textContent = `${filtered.length} Formula`;
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="col-span-full bg-white p-6 rounded-3xl border border-stone-200 text-xs text-zinc-500 text-center">Tidak ada formula yang cocok dengan filter target di kategori ini.</div>`;
+                return;
+            }
+            listEl.innerHTML = filtered.map(r => {
+                const isSelected = r.id === selectedRecipeId;
+                const isFav = favoriteIds.includes(r.id);
+                return `
+                    <div onclick="selectRecipe('${r.id}', true)" class="p-4 rounded-3xl border-2 cursor-pointer transition-all space-y-2 active:scale-[0.99] ${isSelected ? 'bg-pine-950 text-white border-pine-900 shadow-bento' : 'bg-white text-zinc-900 border-stone-200/90 hover:border-pine-600 shadow-bento'}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg ${isSelected ? 'bg-amber-400 text-zinc-950' : 'bg-pine-100 text-pine-900'}">${r.targetGroup}</span>
+                            <div class="flex items-center gap-1.5">
+                                ${isFav ? '<i data-lucide="bookmark-check" class="w-4 h-4 text-amber-400"></i>' : ''}
+                                <span class="text-[11px] font-bold ${isSelected ? 'text-emerald-300' : 'text-zinc-500'}">${r.fermentationDays} Hari</span>
+                            </div>
+                        </div>
+                        <h4 class="font-display font-bold text-sm sm:text-base leading-snug">${r.title}</h4>
+                        <p class="text-[11px] line-clamp-1 ${isSelected ? 'text-emerald-200/80' : 'text-zinc-500'}">${r.targetLabel}</p>
+                        <div class="pt-1.5 border-t ${isSelected ? 'border-pine-800' : 'border-stone-100'} flex items-center justify-between text-[11px] font-extrabold ${isSelected ? 'text-amber-300' : 'text-pine-800'}">
+                            <span>Standar: ${r.baseCapacity} ${r.capacityUnit}</span>
+                            <span class="inline-flex items-center gap-1">Buka Takaran <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></span>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+            lucide.createIcons();
+        }
+
+        function selectRecipe(recipeId, openSheetOnMobile = false) {
+            const recipe = RECIPES_DB.find(r => r.id === recipeId);
+            if (!recipe) return;
+            selectedRecipeId = recipeId;
+            if (recipe.category === "Pesnab") currentTargetScale = 16;
+            else if (recipe.category === "POC_MOL") currentTargetScale = 20;
+            else currentTargetScale = 100;
+            renderRecipeList();
+            renderActiveRecipeDetail();
+            if (openSheetOnMobile) openMobileDetailSheet("bioDetailWrapper");
+        }
+
+        function stepTargetScale(delta) {
+            const nextVal = Math.max(1, +(currentTargetScale + delta).toFixed(1));
+            updateTargetScale(nextVal);
+        }
+
+        function updateTargetScale(val) {
+            const parsed = parseFloat(val);
+            if (!parsed || parsed <= 0) return;
+            currentTargetScale = parsed;
+            renderActiveRecipeDetail();
+        }
+
+        function formatScaledNumber(num) {
+            if (num >= 100) return Math.round(num).toLocaleString("id-ID");
+            if (num >= 10) return (+num.toFixed(1)).toLocaleString("id-ID");
+            return (+num.toFixed(2)).toLocaleString("id-ID");
+        }
+
+        function renderActiveRecipeDetail() {
+            const recipe = RECIPES_DB.find(r => r.id === selectedRecipeId);
+            if (!recipe) return;
+            const panel = document.getElementById("activeRecipeDetailPanel");
+            const scaleFactor = currentTargetScale / recipe.baseCapacity;
+            const isFav = favoriteIds.includes(recipe.id);
+
+            const totalHomemadeCost = recipe.ingredients.reduce((sum, ing) => sum + (ing.costPerBase * scaleFactor), 0);
+            const totalCommercialCost = recipe.commercialCostPerBase * scaleFactor;
+            const totalSavings = Math.max(0, totalCommercialCost - totalHomemadeCost);
+            const savingsPct = totalCommercialCost > 0 ? Math.round((totalSavings / totalCommercialCost) * 100) : 0;
+
+            const tankCountEstimate = recipe.dilution.biangMlPerTank16L > 0
+                ? Math.floor((currentTargetScale * 1000) / recipe.dilution.biangMlPerTank16L)
+                : 0;
+            const stepSize = recipe.capacityUnit === "kg" ? 25 : 5;
+
+            panel.innerHTML = `
+                <!-- Mobile Sheet Header -->
+                <div class="lg:hidden flex items-center justify-between pb-2 border-b border-stone-300/80">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-pine-900">Lembar Kerja Takaran</span>
+                    <button onclick="closeMobileDetailSheet('bioDetailWrapper')" class="px-3 py-1.5 rounded-full bg-zinc-900 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        <span>Tutup</span>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-bento space-y-5">
+                    <div class="flex flex-col gap-3 border-b border-stone-100 pb-4">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-pine-100 text-pine-900">${recipe.targetGroup}</span>
+                                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-stone-100 text-zinc-700">Fermentasi ${recipe.fermentationDays} Hari</span>
+                            </div>
+                            <h2 class="font-display font-extrabold text-lg sm:text-2xl text-zinc-900 pt-0.5 leading-snug">${recipe.title}</h2>
+                            <p class="text-xs text-zinc-500"><strong>Target OPT / Fase:</strong> ${recipe.targetLabel}</p>
+                        </div>
+                        <div class="grid grid-cols-3 sm:flex sm:flex-wrap gap-2">
+                            <button onclick="toggleFavoriteRecipe('${recipe.id}')" class="justify-center px-3 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer ${isFav ? 'bg-amber-100 border-amber-300 text-amber-950' : 'bg-stone-50 border-stone-300 text-zinc-700 hover:bg-stone-100'}">
+                                <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                                <span>${isFav ? 'Tersimpan' : 'Favorit'}</span>
+                            </button>
+                            <button onclick="startFermentationBatch('${recipe.id}')" class="justify-center px-3 py-2 rounded-xl bg-pine-900 hover:bg-pine-800 text-white text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer">
+                                <i data-lucide="play" class="w-3.5 h-3.5 text-amber-300"></i>
+                                <span>Mulai Lacak</span>
+                            </button>
+                            <button onclick="exportRecipeLabelPDF('${recipe.id}')" class="justify-center px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer">
+                                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                <span>Label PDF</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Scaler Bento Box with Quick Stepper -->
+                    <div class="bg-stone-100 rounded-2xl p-4 border border-stone-200/90 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-pine-800">Kalkulator Skala Wadah</span>
+                                <h3 class="font-display font-bold text-sm sm:text-base text-zinc-900">Tentukan Volume / Berat Produksi</h3>
+                            </div>
+                            <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-300 self-start sm:self-auto shadow-2xs">
+                                <button onclick="stepTargetScale(-${stepSize})" class="w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 font-extrabold text-zinc-800 flex items-center justify-center cursor-pointer">−</button>
+                                <input type="number" inputmode="decimal" id="customScaleInput" value="${currentTargetScale}" min="0.5" step="any" onchange="updateTargetScale(this.value)" oninput="updateTargetScale(this.value)" class="w-16 px-1 py-1 text-zinc-950 font-display font-extrabold text-base text-center outline-none">
+                                <span class="text-xs font-extrabold text-pine-800 pr-1">${recipe.capacityUnit}</span>
+                                <button onclick="stepTargetScale(${stepSize})" class="w-8 h-8 rounded-xl bg-pine-900 hover:bg-pine-800 font-extrabold text-white flex items-center justify-center cursor-pointer">+</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                            <span class="text-[11px] font-bold text-zinc-500 shrink-0">Preset:</span>
+                            ${recipe.capacityPresets.map(p => `
+                                <button onclick="updateTargetScale(${p})" class="px-3 py-1 rounded-xl text-xs font-extrabold transition cursor-pointer shrink-0 ${currentTargetScale === p ? 'bg-pine-900 text-white' : 'bg-white border border-stone-300 text-zinc-700 hover:border-pine-700'}">
+                                    ${p} ${recipe.capacityUnit}
+                                </button>
+                            `).join("")}
+                        </div>
+                    </div>
+
+                    <!-- Komposisi Bahan -->
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-display font-bold text-sm text-zinc-900">Takaran Bahan untuk <span class="text-pine-800 underline">${currentTargetScale} ${recipe.capacityUnit}</span></h4>
+                            <span class="text-[11px] font-bold text-zinc-500">Faktor: ${scaleFactor.toFixed(2)}x</span>
+                        </div>
+                        <div class="overflow-x-auto border border-stone-200 rounded-2xl">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="bg-stone-100 text-zinc-600 text-[10px] uppercase tracking-wider font-extrabold">
+                                    <tr>
+                                        <th class="py-2.5 px-3.5">Bahan Baku</th>
+                                        <th class="py-2.5 px-3.5 text-right">Takaran</th>
+                                        <th class="py-2.5 px-3.5 text-right">Est. Biaya</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-stone-200 text-xs">
+                                    ${recipe.ingredients.map(ing => {
+                                        const scaledAmt = ing.baseAmount * scaleFactor;
+                                        const scaledCost = Math.round(ing.costPerBase * scaleFactor);
+                                        return `
+                                            <tr class="hover:bg-stone-50">
+                                                <td class="py-2.5 px-3.5 font-semibold text-zinc-900">${ing.name}</td>
+                                                <td class="py-2.5 px-3.5 text-right font-display font-extrabold text-pine-800 whitespace-nowrap">${formatScaledNumber(scaledAmt)} ${ing.unit}</td>
+                                                <td class="py-2.5 px-3.5 text-right text-zinc-500 whitespace-nowrap">${scaledCost === 0 ? "Gratis" : "Rp " + scaledCost.toLocaleString("id-ID")}</td>
+                                            </tr>
+                                        `;
+                                    }).join("")}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tahapan Pembuatan -->
+                    <div class="space-y-2.5">
+                        <h4 class="font-display font-bold text-sm text-zinc-900">Tahapan Pembuatan:</h4>
+                        <ol class="space-y-2 text-xs text-zinc-700">
+                            ${recipe.steps.map((s, idx) => `
+                                <li class="flex items-start gap-3 bg-stone-50 p-3 rounded-2xl border border-stone-200/80">
+                                    <span class="w-5 h-5 rounded-lg bg-pine-900 text-amber-300 font-extrabold text-[11px] flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                                    <span class="leading-relaxed">${s}</span>
+                                </li>
+                            `).join("")}
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- Quality Check Bento -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div class="bg-pine-50 border border-pine-200 rounded-3xl p-4 space-y-1.5">
+                        <div class="flex items-center gap-2 text-pine-900 font-display font-bold text-xs sm:text-sm">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-pine-700"></i>
+                            <span>Ciri Berhasil (Siap Panen)</span>
+                        </div>
+                        <p class="text-xs text-pine-950 leading-relaxed">${recipe.qualityCheck.success}</p>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 rounded-3xl p-4 space-y-1.5">
+                        <div class="flex items-center gap-2 text-rose-900 font-display font-bold text-xs sm:text-sm">
+                            <i data-lucide="x-circle" class="w-4 h-4 text-rose-600"></i>
+                            <span>Indikator Gagal & Solusi</span>
+                        </div>
+                        <p class="text-xs text-rose-950 leading-relaxed"><strong>Gagal:</strong> ${recipe.qualityCheck.failure}</p>
+                        <p class="text-xs text-amber-950 bg-amber-100/90 p-2 rounded-xl leading-relaxed"><strong>Solusi:</strong> ${recipe.qualityCheck.fix}</p>
+                    </div>
+                </div>
+
+                <!-- Dosis & Efisiensi -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pb-6 lg:pb-0">
+                    <div class="bg-white rounded-3xl p-4 border border-stone-200 shadow-bento space-y-2">
+                        <div class="flex items-center gap-2 text-zinc-900 font-display font-bold text-xs sm:text-sm">
+                            <i data-lucide="spray-can" class="w-4 h-4 text-pine-700"></i>
+                            <span>Dosis Aplikasi Lapangan</span>
+                        </div>
+                        ${recipe.dilution.biangMlPerTank16L > 0 ? `
+                            <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-950 space-y-1">
+                                <div><strong>Per Tangki 16L:</strong> ${recipe.dilution.biangMlPerTank16L.toLocaleString("id-ID")} ml biang (${recipe.dilution.dosePerLiterWater} ml/L air)</div>
+                                <div><strong>Cakupan (${currentTargetScale} L):</strong> ± <strong>${tankCountEstimate} tangki (16L)</strong>.</div>
+                            </div>
+                        ` : ""}
+                        <p class="text-xs text-zinc-600 leading-relaxed">${recipe.dilution.method}</p>
+                    </div>
+                    <div class="bg-white rounded-3xl p-4 border border-stone-200 shadow-bento space-y-2">
+                        <div class="flex items-center gap-2 text-zinc-900 font-display font-bold text-xs sm:text-sm">
+                            <i data-lucide="piggy-bank" class="w-4 h-4 text-amber-600"></i>
+                            <span>Analisis Hemat Biaya</span>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+                            <div class="flex justify-between"><span>Modal Racik Sendiri:</span> <strong>Rp ${Math.round(totalHomemadeCost).toLocaleString("id-ID")}</strong></div>
+                            <div class="flex justify-between"><span>Harga ${recipe.commercialCompareName}:</span> <span class="line-through text-zinc-500">Rp ${Math.round(totalCommercialCost).toLocaleString("id-ID")}</span></div>
+                            <div class="flex justify-between pt-1.5 border-t border-amber-200 text-pine-900 font-extrabold">
+                                <span>Total Penghematan:</span>
+                                <span>Rp ${Math.round(totalSavings).toLocaleString("id-ID")} (${savingsPct}%)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function renderIngredientChecklist() {
+            const grid = document.getElementById("ingredientChecklistGrid");
+            grid.innerHTML = SEARCHABLE_INGREDIENTS.map(item => {
+                const checked = selectedUserIngredients.includes(item.key);
+                return `
+                    <label onclick="toggleUserIngredient('${item.key}')" class="flex items-center gap-2 p-2.5 rounded-2xl border cursor-pointer transition select-none ${checked ? 'bg-pine-50 border-pine-700 text-pine-950 font-extrabold' : 'bg-stone-50 border-stone-200 text-zinc-700 hover:bg-stone-100'}">
+                        <div class="w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${checked ? 'bg-pine-900 border-pine-900 text-white' : 'border-stone-300 bg-white'}">
+                            ${checked ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+                        </div>
+                        <span class="text-xs leading-tight">${item.label}</span>
+                    </label>
+                `;
+            }).join("");
+            lucide.createIcons();
+        }
+
+        function toggleUserIngredient(key) {
+            const idx = selectedUserIngredients.indexOf(key);
+            if (idx > -1) selectedUserIngredients.splice(idx, 1);
+            else selectedUserIngredients.push(key);
+            renderIngredientChecklist();
+            matchRecipesByIngredients();
+        }
+
+        function clearIngredientChecklist() {
+            selectedUserIngredients = [];
+            renderIngredientChecklist();
+            matchRecipesByIngredients();
+        }
+
+        function matchRecipesByIngredients() {
+            const container = document.getElementById("matchedRecipesContainer");
+            const badge = document.getElementById("matchedRecipesBadge");
+            if (selectedUserIngredients.length === 0) {
+                badge.textContent = "0 Cocok";
+                container.innerHTML = `<div class="bg-white p-6 rounded-3xl border border-stone-200 text-xs text-zinc-500 text-center">Centang minimal satu bahan baku di samping untuk mencocokkan formula.</div>`;
+                return;
+            }
+            const scored = RECIPES_DB.map(r => {
+                const mainIngs = r.ingredients.filter(i => i.key !== "air_bersih");
+                const matched = mainIngs.filter(i => selectedUserIngredients.includes(i.key));
+                const missing = mainIngs.filter(i => !selectedUserIngredients.includes(i.key));
+                const matchPct = mainIngs.length > 0 ? Math.round((matched.length / mainIngs.length) * 100) : 0;
+                return { recipe: r, matched, missing, matchPct };
+            })
+            .filter(item => item.matched.length > 0)
+            .sort((a, b) => b.matchPct - a.matchPct);
+
+            badge.textContent = `${scored.length} Formula Cocok`;
+            if (scored.length === 0) {
+                container.innerHTML = `<div class="bg-white p-6 rounded-3xl border border-stone-200 text-xs text-zinc-500 text-center">Belum ada formula yang cocok dengan kombinasi bahan tersebut.</div>`;
+                return;
+            }
+            container.innerHTML = scored.map(s => `
+                <div class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-bento space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg bg-pine-100 text-pine-900">${s.recipe.category === "Pesnab" ? "Pestisida Nabati" : s.recipe.category === "POC_MOL" ? "POC / MOL" : "Kompos Padat"}</span>
+                        <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg ${s.matchPct >= 75 ? 'bg-pine-900 text-white' : 'bg-amber-100 text-amber-900'}">Cocok: ${s.matchPct}%</span>
+                    </div>
+                    <h4 class="font-display font-bold text-base text-zinc-900">${s.recipe.title}</h4>
+                    <div class="text-xs space-y-1">
+                        <div class="text-pine-800"><strong>✓ Dimiliki:</strong> ${s.matched.map(m => m.name.split("(")[0].trim()).join(", ")}</div>
+                        ${s.missing.length > 0 ? `<div class="text-zinc-500"><strong>+ Tambahan:</strong> ${s.missing.map(m => m.name.split("(")[0].trim()).join(", ")}</div>` : `<div class="text-pine-900 font-extrabold">Semua bahan utama tersedia!</div>`}
+                    </div>
+                    <button onclick="openRecipeFromSearch('${s.recipe.category}', '${s.recipe.id}')" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-pine-900 hover:bg-pine-800 text-white text-xs font-extrabold transition cursor-pointer">
+                        Buka Formula & Hitung Skala →
+                    </button>
+                </div>
+            `).join("");
+        }
+
+        function openRecipeFromSearch(cat, recipeId) {
+            setRecipeCategoryTab(cat);
+            selectRecipe(recipeId, true);
+            switchBioView("katalog");
+        }
+
+        function initCnCalculator() {
+            const sel = document.getElementById("cnMatSelect");
+            sel.innerHTML = CN_MATERIALS.map(m => `<option value="${m.id}">${m.name} — C/N ${m.cn}:1</option>`).join("");
+            renderCnCalculation();
+        }
+
+        function addCnItem() {
+            const matId = document.getElementById("cnMatSelect").value;
+            const weight = parseFloat(document.getElementById("cnMatWeight").value);
+            if (!weight || weight <= 0) return;
+            cnMixList.push({ uid: Date.now() + Math.random(), matId, weight });
+            renderCnCalculation();
+        }
+
+        function removeCnItem(uid) {
+            cnMixList = cnMixList.filter(i => i.uid !== uid);
+            renderCnCalculation();
+        }
+
+        function renderCnCalculation() {
+            const tbody = document.getElementById("cnTableBody");
+            if (cnMixList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-zinc-400 italic">Tambahkan bahan cokelat dan bahan hijau di atas.</td></tr>`;
+                return;
+            }
+            let totalCarbon = 0;
+            let totalNitrogen = 0;
+            let totalFresh = 0;
+            tbody.innerHTML = cnMixList.map(item => {
+                const mat = CN_MATERIALS.find(m => m.id === item.matId);
+                const dryWeight = item.weight * ((100 - mat.moisture) / 100);
+                const carbon = dryWeight * 0.45;
+                const nitrogen = carbon / mat.cn;
+                totalCarbon += carbon;
+                totalNitrogen += nitrogen;
+                totalFresh += item.weight;
+                return `
+                    <tr>
+                        <td class="py-2.5 px-3 font-bold text-zinc-900">${mat.name}</td>
+                        <td class="py-2.5 px-3 text-zinc-600">${mat.group}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold">${mat.cn}:1</td>
+                        <td class="py-2.5 px-3 text-right font-extrabold">${item.weight} kg</td>
+                        <td class="py-2.5 px-3 text-center">
+                            <button onclick="removeCnItem(${item.uid})" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+
+            const ratio = totalNitrogen > 0 ? totalCarbon / totalNitrogen : 0;
+            document.getElementById("cnValueDisplay").textContent = `${ratio.toFixed(1)} : 1`;
+            const clamped = Math.min(50, Math.max(10, ratio));
+            const pct = ((clamped - 10) / 40) * 100;
+            document.getElementById("cnPointerBar").style.left = `calc(${pct}% - 8px)`;
+
+            const banner = document.getElementById("cnResultBanner");
+            const advice = document.getElementById("cnAdviceBox");
+            if (ratio >= 25 && ratio <= 30) {
+                banner.className = "rounded-3xl p-5 border-2 border-pine-600 bg-pine-50 text-pine-950 shadow-bento";
+                banner.innerHTML = `<h3 class="font-display font-extrabold text-base text-pine-900">✅ Rasio C/N Ideal (${ratio.toFixed(1)} : 1) — Cepat Matang & Bebas Bau</h3><p class="text-xs mt-1">Keseimbangan Karbon dan Nitrogen optimal untuk dekomposisi.</p>`;
+                advice.innerHTML = `Total berat bahan: <strong>${totalFresh} kg</strong>. Siram larutan bioaktivator hingga kadar air 50–60% dan balik tumpukan tiap 7 hari.`;
+            } else if (ratio < 25) {
+                banner.className = "rounded-3xl p-5 border-2 border-rose-500 bg-rose-50 text-rose-950 shadow-bento";
+                banner.innerHTML = `<h3 class="font-display font-extrabold text-base text-rose-900">⚠️ Rasio C/N Terlalu Rendah (${ratio.toFixed(1)} : 1) — Risiko Bau Amonia</h3><p class="text-xs mt-1">Kelebihan bahan hijau/kotoran ternak memicu penguapan amonia.</p>`;
+                advice.innerHTML = `<strong>Solusi:</strong> Tambahkan sekam padi, jerami kering, atau daun kering (bahan Cokelat) untuk menaikkan rasio C/N mendekati 25–30.`;
+            } else {
+                banner.className = "rounded-3xl p-5 border-2 border-amber-400 bg-amber-50 text-amber-950 shadow-bento";
+                banner.innerHTML = `<h3 class="font-display font-extrabold text-base text-amber-900">⏳ Rasio C/N Terlalu Tinggi (${ratio.toFixed(1)} : 1) — Pelapukan Lambat</h3><p class="text-xs mt-1">Kelebihan karbon membuat mikroba kekurangan nitrogen.</p>`;
+                advice.innerHTML = `<strong>Solusi:</strong> Tambahkan kotoran ternak (kohe ayam/kambing) atau cacahan daun hijau/legum untuk menurunkan rasio C/N ke 25–30.`;
+            }
+            lucide.createIcons();
+        }
+
+        function updateTrackerBadge() {
+            const dB = document.getElementById("dTrackerBadge");
+            const mB = document.getElementById("mTrackerBadge");
+            if (dB) dB.textContent = savedTrackers.length;
+            if (mB) mB.textContent = savedTrackers.length;
+        }
+
+        function toggleFavoriteRecipe(recipeId) {
+            const idx = favoriteIds.indexOf(recipeId);
+            if (idx > -1) {
+                favoriteIds.splice(idx, 1);
+                showToast("Formula dihapus dari favorit.", "warning");
+            } else {
+                favoriteIds.push(recipeId);
+                showToast("Formula disimpan ke memori perangkat.");
+            }
+            localStorage.setItem("bioracik_favorites", JSON.stringify(favoriteIds));
+            renderRecipeList();
+            renderActiveRecipeDetail();
+        }
+
+        function startFermentationBatch(recipeId) {
+            const recipe = RECIPES_DB.find(r => r.id === recipeId);
+            if (!recipe) return;
+            const startDate = new Date();
+            const harvestDate = new Date(startDate.getTime() + recipe.fermentationDays * 24 * 60 * 60 * 1000);
+            savedTrackers.unshift({
+                batchId: "batch_" + Date.now(),
+                recipeId: recipe.id,
+                title: recipe.title,
+                category: recipe.category,
+                volume: `${currentTargetScale} ${recipe.capacityUnit}`,
+                startDateISO: startDate.toISOString(),
+                harvestDateISO: harvestDate.toISOString(),
+                durationDays: recipe.fermentationDays,
+                intervalDays: recipe.gasReleaseIntervalDays
+            });
+            localStorage.setItem("bioracik_trackers", JSON.stringify(savedTrackers));
+            updateTrackerBadge();
+            showToast(`Batch "${recipe.title}" dilacak! Panen dalam ${recipe.fermentationDays} hari.`);
+        }
+
+        function deleteTrackerBatch(batchId) {
+            savedTrackers = savedTrackers.filter(t => t.batchId !== batchId);
+            localStorage.setItem("bioracik_trackers", JSON.stringify(savedTrackers));
+            updateTrackerBadge();
+            renderTrackerAndFavorites();
+        }
+
+        function renderTrackerAndFavorites() {
+            const trackerEl = document.getElementById("activeFermentationsList");
+            const favEl = document.getElementById("favoriteRecipesList");
+            if (savedTrackers.length === 0) {
+                trackerEl.innerHTML = `<div class="bg-white p-6 rounded-3xl border border-stone-200 text-xs text-zinc-500 text-center">Belum ada batch fermentasi aktif. Buka formula di Katalog lalu tekan tombol <strong>"Mulai Lacak"</strong>.</div>`;
+            } else {
+                const now = new Date();
+                trackerEl.innerHTML = savedTrackers.map(t => {
+                    const start = new Date(t.startDateISO);
+                    const harvest = new Date(t.harvestDateISO);
+                    const elapsedDays = Math.max(0, Math.floor((now - start) / (1000 * 60 * 60 * 24)));
+                    const remainingDays = Math.max(0, Math.ceil((harvest - now) / (1000 * 60 * 60 * 24)));
+                    const progressPct = Math.min(100, Math.round((elapsedDays / Math.max(1, t.durationDays)) * 100));
+                    const actionTask = t.category === "Kompos" ? `Balik tumpukan setiap ${t.intervalDays} hari` : `Buka tutup wadah (buang gas) tiap ${t.intervalDays} hari`;
+                    return `
+                        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-bento space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg ${remainingDays === 0 ? 'bg-pine-900 text-white' : 'bg-amber-100 text-amber-900'}">
+                                        ${remainingDays === 0 ? 'SIAP PANEN!' : `Sisa ${remainingDays} Hari Lagi`}
+                                    </span>
+                                    <h4 class="font-display font-bold text-sm sm:text-base text-zinc-900 mt-1.5">${t.title} (${t.volume})</h4>
+                                </div>
+                                <button onclick="deleteTrackerBatch('${t.batchId}')" class="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
+                            <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-pine-700 rounded-full" style="width: ${progressPct}%"></div>
+                            </div>
+                            <div class="flex flex-wrap justify-between text-[11px] text-zinc-500">
+                                <span>Mulai: <strong>${start.toLocaleDateString("id-ID")}</strong></span>
+                                <span>Target Panen: <strong class="text-pine-900">${harvest.toLocaleDateString("id-ID")}</strong></span>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-pine-50 text-pine-950 text-xs font-semibold">
+                                🔔 Pengingat: ${actionTask}
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            if (favoriteIds.length === 0) {
+                favEl.innerHTML = `<div class="bg-white p-6 rounded-3xl border border-stone-200 text-xs text-zinc-500 text-center">Belum ada formula favorit tersimpan.</div>`;
+            } else {
+                favEl.innerHTML = favoriteIds.map(fid => {
+                    const r = RECIPES_DB.find(item => item.id === fid);
+                    if (!r) return "";
+                    return `
+                        <div onclick="openRecipeFromSearch('${r.category}', '${r.id}')" class="bg-white p-4 rounded-3xl border border-stone-200 hover:border-pine-700 shadow-bento cursor-pointer flex items-center justify-between gap-2">
+                            <div>
+                                <h5 class="font-display font-bold text-xs sm:text-sm text-zinc-900">${r.title}</h5>
+                                <span class="text-[11px] text-zinc-500">${r.targetGroup} • ${r.fermentationDays} Hari</span>
+                            </div>
+                            <i data-lucide="arrow-up-right" class="w-4 h-4 text-pine-800 shrink-0"></i>
+                        </div>
+                    `;
+                }).join("");
+            }
+            lucide.createIcons();
+        }
+
+        function exportRecipeLabelPDF(recipeId) {
+            const recipe = RECIPES_DB.find(r => r.id === recipeId);
+            if (!recipe || !window.jspdf || !window.jspdf.jsPDF) return;
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ format: "a5", orientation: "portrait" });
+            const scaleFactor = currentTargetScale / recipe.baseCapacity;
+            const today = new Date();
+            const harvest = new Date(today.getTime() + recipe.fermentationDays * 24 * 60 * 60 * 1000);
+            doc.setFillColor(20, 83, 45);
+            doc.rect(0, 0, 148, 22, "F");
+            doc.setTextColor(255, 255, 255);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.text("LABEL WADAH FERMENTASI — BIORACIK LAB", 10, 14);
+            doc.setTextColor(24, 24, 27);
+            doc.setFontSize(10);
+            doc.text(`Formula: ${recipe.title}`, 10, 30, { maxWidth: 128 });
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
+            doc.text(`Kapasitas Wadah: ${currentTargetScale} ${recipe.capacityUnit}`, 10, 41);
+            doc.text(`Tanggal Buat: ${today.toLocaleDateString("id-ID")}  |  Panen: ${harvest.toLocaleDateString("id-ID")}`, 10, 47);
+            doc.autoTable({
+                startY: 52,
+                margin: { left: 10, right: 10 },
+                head: [["Bahan Baku", "Takaran"]],
+                body: recipe.ingredients.map(i => [i.name, `${formatScaledNumber(i.baseAmount * scaleFactor)} ${i.unit}`]),
+                theme: "grid",
+                styles: { fontSize: 8 },
+                headStyles: { fillColor: [20, 83, 45] }
+            });
+            doc.save(`Label_${recipe.id}_${currentTargetScale}${recipe.capacityUnit}.pdf`);
+            showToast("Label PDF siap cetak berhasil diunduh.");
+        }
+
+        function renderActiveCompoundsDictionary() {
+            document.getElementById("activeCompoundsGrid").innerHTML = ACTIVE_COMPOUNDS_DB.map(c => `
+                <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="font-display font-bold text-sm text-zinc-900">${c.name}</h4>
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg ${c.badge} shrink-0">${c.type}</span>
+                    </div>
+                    <p class="text-xs text-zinc-600 leading-relaxed">${c.mechanism}</p>
+                </div>
+            `).join("");
+        }
+
+        // =========================================================================
+        // F. ENGINE MODUL 2: PESTIGUARD PRO
+        // =========================================================================
+        function setSearchDoor(door) {
+            currentSearchDoor = door;
+            ["opt", "active", "brand"].forEach(d => {
+                const btn = document.getElementById(`door-btn-${d}`);
+                const panel = document.getElementById(`door-panel-${d}`);
+                if (d === door) {
+                    btn.className = "p-2.5 sm:p-3.5 rounded-2xl border-2 border-terra-600 bg-terra-50 text-terra-950 text-left transition cursor-pointer";
+                    panel.classList.remove("hidden");
+                } else {
+                    btn.className = "p-2.5 sm:p-3.5 rounded-2xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-zinc-700 text-left transition cursor-pointer";
+                    panel.classList.add("hidden");
+                }
+            });
+            filterAndRenderMatches();
+        }
+
+        function onOptCropChange() {
+            const crop = document.getElementById("optCropSelect").value;
+            const targetSel = document.getElementById("optTargetSelect");
+            const relevantItems = crop === "ALL"
+                ? PESTICIDE_DB
+                : PESTICIDE_DB.filter(p => p.crops.includes(crop));
+            const uniquePests = [...new Set(relevantItems.flatMap(p => p.targetPests))];
+            targetSel.innerHTML = `<option value="ALL">Semua OPT pada ${crop === "ALL" ? "Semua Komoditas" : crop}</option>` +
+                uniquePests.map(pest => `<option value="${pest}">${pest}</option>`).join("");
+            filterAndRenderMatches();
+        }
+
+        function quickBrandFill(brandName) {
+            document.getElementById("brandSearchInput").value = brandName;
+            filterAndRenderMatches();
+        }
+
+        function triggerRotationFilter(groupCode, activeName) {
+            rotationExcludeCode = groupCode;
+            const banner = document.getElementById("rotationBannerAlert");
+            banner.classList.remove("hidden");
+            document.getElementById("rotationBannerTitle").textContent =
+                `Rotasi Anti-Resistensi dari ${activeName} (${groupCode})`;
+            document.getElementById("rotationBannerDesc").innerHTML =
+                `Menyaring bahan aktif dari <strong>golongan cara kerja selain ${groupCode}</strong> agar OPT tidak kebal.`;
+            closeMobileDetailSheet("pestiDetailWrapper");
+            filterAndRenderMatches();
+            showToast(`Menampilkan bahan aktif rotasi (bukan ${groupCode}).`);
+        }
+
+        function clearRotationFilter() {
+            rotationExcludeCode = null;
+            document.getElementById("rotationBannerAlert").classList.add("hidden");
+            filterAndRenderMatches();
+        }
+
+        function filterAndRenderMatches() {
+            let results = [...PESTICIDE_DB];
+            if (rotationExcludeCode) {
+                results = results.filter(p => p.groupCode !== rotationExcludeCode);
+            }
+            if (currentSearchDoor === "opt") {
+                const crop = document.getElementById("optCropSelect").value;
+                const target = document.getElementById("optTargetSelect").value;
+                const typeGrp = document.getElementById("typeGroupFilter").value;
+                if (crop !== "ALL") results = results.filter(p => p.crops.includes(crop));
+                if (target !== "ALL") results = results.filter(p => p.targetPests.includes(target));
+                if (typeGrp !== "ALL") results = results.filter(p => p.typeGroup === typeGrp);
+            } else if (currentSearchDoor === "active") {
+                const q = document.getElementById("activeIngredientInput").value.trim().toLowerCase();
+                const moa = document.getElementById("moaFilterSelect").value;
+                if (q) {
+                    results = results.filter(p =>
+                        p.activeName.toLowerCase().includes(q) ||
+                        p.groupCode.toLowerCase().includes(q) ||
+                        p.groupName.toLowerCase().includes(q)
+                    );
+                }
+                if (moa !== "ALL") results = results.filter(p => p.modeOfAction === moa);
+            } else if (currentSearchDoor === "brand") {
+                const bQuery = document.getElementById("brandSearchInput").value.trim().toLowerCase();
+                if (bQuery) {
+                    results = results.filter(p =>
+                        p.brands.some(b => b.toLowerCase().includes(bQuery)) ||
+                        p.activeName.toLowerCase().includes(bQuery)
+                    );
+                }
+            }
+
+            document.getElementById("matchCountBadge").textContent = `${results.length} Bahan Aktif`;
+            const listEl = document.getElementById("matchedActivesList");
+            if (results.length === 0) {
+                listEl.innerHTML = `
+                    <div class="col-span-full bg-white p-6 rounded-3xl border border-stone-200 text-xs text-zinc-500 text-center space-y-2">
+                        <p>Tidak ditemukan bahan aktif yang sesuai kriteria pencarian.</p>
+                        <button onclick="clearRotationFilter()" class="text-terra-700 font-extrabold underline cursor-pointer">Reset Filter</button>
+                    </div>
+                `;
+                return;
+            }
+            if (!results.some(r => r.id === selectedPesticideId)) {
+                selectPesticideItem(results[0].id, false, false);
+            }
+
+            listEl.innerHTML = results.map(p => {
+                const isSelected = p.id === selectedPesticideId;
+                const whoDot = p.whoColor === "hijau"
+                    ? "bg-emerald-500"
+                    : p.whoColor === "biru"
+                    ? "bg-sky-600"
+                    : "bg-amber-400";
+                return `
+                    <div onclick="selectPesticideItem('${p.id}', true, true)" class="p-4 rounded-3xl border-2 cursor-pointer space-y-2 transition-all active:scale-[0.99] ${isSelected ? 'bg-zinc-900 text-white border-zinc-900 shadow-bento' : 'bg-white text-zinc-900 border-stone-200/90 hover:border-terra-500 shadow-bento'}">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg ${isSelected ? 'bg-amber-400 text-zinc-950' : 'bg-terra-100 text-terra-900'}">
+                                    ${p.codeSystem} ${p.groupCode}
+                                </span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg ${isSelected ? 'bg-zinc-800 text-zinc-300' : 'bg-stone-100 text-zinc-600'}">
+                                    ${p.typeGroup} • ${p.modeOfAction}
+                                </span>
+                            </div>
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${whoDot}" title="${p.whoClass}"></span>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-extrabold text-sm sm:text-base leading-snug">${p.activeName} ${p.concentration} ${p.formulation}</h3>
+                            <p class="text-[11px] mt-0.5 line-clamp-1 ${isSelected ? 'text-zinc-400' : 'text-zinc-500'}">
+                                <strong>Merek:</strong> ${p.brands.slice(0, 3).join(", ")}
+                            </p>
+                        </div>
+                        <div class="pt-1.5 border-t ${isSelected ? 'border-zinc-800' : 'border-stone-100'} flex items-center justify-between text-[11px] font-extrabold ${isSelected ? 'text-amber-300' : 'text-terra-700'}">
+                            <span>${p.doseRangeText}</span>
+                            <span class="inline-flex items-center gap-1">PHI ${p.phiDays}H <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></span>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+            renderSelectedPesticideDetail();
+        }
+
+        function selectPesticideItem(id, rerenderList = true, openSheetOnMobile = false) {
+            selectedPesticideId = id;
+            const item = PESTICIDE_DB.find(p => p.id === id);
+            if (item) customDosePerLiter = item.defaultDosePerLiter;
+            if (rerenderList) filterAndRenderMatches();
+            else renderSelectedPesticideDetail();
+
+            if (openSheetOnMobile) openMobileDetailSheet("pestiDetailWrapper");
+        }
+
+        function updateTankCalculatorInputs() {
+            const dVal = parseFloat(document.getElementById("calcDoseInput").value);
+            const tCap = parseFloat(document.getElementById("calcTankCapInput").value);
+            const tHa = parseFloat(document.getElementById("calcTanksPerHaInput").value);
+            if (dVal > 0) customDosePerLiter = dVal;
+            if (tCap > 0) tankCapacityLiters = tCap;
+            if (tHa > 0) tanksPerHectare = tHa;
+            renderSelectedPesticideDetail();
+        }
+
+        function setPresetTankSize(liters) {
+            tankCapacityLiters = liters;
+            renderSelectedPesticideDetail();
+        }
+
+        function renderSelectedPesticideDetail() {
+            const p = PESTICIDE_DB.find(item => item.id === selectedPesticideId);
+            if (!p) return;
+            const panel = document.getElementById("activeIngredientDetailPanel");
+            const dosePerTank = +(customDosePerLiter * tankCapacityLiters).toFixed(1);
+            const totalSprayVolumeHa = tankCapacityLiters * tanksPerHectare;
+            const totalProductPerHa = Math.round(dosePerTank * tanksPerHectare);
+            const packsNeeded = Math.ceil(totalProductPerHa / p.packSizeMl);
+
+            const whoStyles = {
+                hijau: { bg: "bg-pine-50 border-pine-300 text-pine-950", pill: "bg-pine-700 text-white" },
+                biru: { bg: "bg-sky-50 border-sky-300 text-sky-950", pill: "bg-sky-600 text-white" },
+                kuning: { bg: "bg-amber-50 border-amber-300 text-amber-950", pill: "bg-amber-400 text-zinc-950" },
+                merah: { bg: "bg-rose-50 border-rose-300 text-rose-950", pill: "bg-rose-600 text-white" }
+            };
+            const wStyle = whoStyles[p.whoColor] || whoStyles.kuning;
+
+            panel.innerHTML = `
+                <!-- Mobile Sheet Header -->
+                <div class="lg:hidden flex items-center justify-between pb-2 border-b border-stone-300/80">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-terra-800">Kalkulator Dosis & Rotasi</span>
+                    <button onclick="closeMobileDetailSheet('pestiDetailWrapper')" class="px-3 py-1.5 rounded-full bg-zinc-900 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        <span>Tutup</span>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-bento space-y-5">
+                    <div class="flex flex-col gap-3 border-b border-stone-100 pb-4">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-zinc-900 text-amber-400">
+                                    ${p.codeSystem} ${p.groupCode} — ${p.groupName}
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-terra-100 text-terra-900">
+                                    ${p.modeOfAction}
+                                </span>
+                            </div>
+                            <h2 class="font-display font-extrabold text-lg sm:text-2xl text-zinc-900 pt-0.5 leading-snug">
+                                ${p.activeName} ${p.concentration} ${p.formulation}
+                            </h2>
+                            <p class="text-xs text-zinc-500">No. Pendaftaran Kementan: <strong>${p.regExample}</strong></p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
+                            <button onclick="triggerRotationFilter('${p.groupCode}', '${p.activeName}')" class="w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span>Cari Bahan Aktif Rotasi</span>
+                            </button>
+                            <div class="grid grid-cols-2 sm:flex gap-2">
+                                <button onclick="addToTankMix('${p.id}')" class="justify-center px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-zinc-800 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer">
+                                    <i data-lucide="layers" class="w-3.5 h-3.5 text-terra-700"></i>
+                                    <span>+ Tank-Mix</span>
+                                </button>
+                                <button onclick="saveCurrentBookmark('${p.id}')" class="justify-center px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer">
+                                    <i data-lucide="bookmark-plus" class="w-3.5 h-3.5 text-amber-300"></i>
+                                    <span>Simpan Lahan</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kalkulator Dosis Tangki & Lahan (Light Bento Style) -->
+                    <div class="bg-stone-100 rounded-2xl p-4 border border-stone-200/90 space-y-3.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-terra-700">Kalkulator Dosis Lapangan</span>
+                                <h3 class="font-display font-bold text-sm sm:text-base text-zinc-900">Hitung Takaran per Tangki & Hektare</h3>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[11px] font-bold text-zinc-500">Tangki:</span>
+                                ${[14, 16, 20].map(sz => `
+                                    <button onclick="setPresetTankSize(${sz})" class="px-2.5 py-1 rounded-xl text-xs font-extrabold cursor-pointer transition ${tankCapacityLiters === sz ? 'bg-terra-700 text-white' : 'bg-white border border-stone-300 text-zinc-700 hover:border-terra-600'}">
+                                        ${sz}L
+                                    </button>
+                                `).join("")}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                            <div class="bg-white p-3 rounded-2xl border border-stone-200">
+                                <label for="calcDoseInput" class="block text-[10px] font-extrabold uppercase text-zinc-500 mb-1">Konsentrasi (${p.doseUnit}/L)</label>
+                                <input type="number" inputmode="decimal" id="calcDoseInput" value="${customDosePerLiter}" min="0.1" step="0.1" onchange="updateTankCalculatorInputs()" oninput="updateTankCalculatorInputs()" class="w-full px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-zinc-950 font-display font-extrabold text-sm outline-none">
+                                <span class="text-[10px] text-zinc-500 block mt-1">Anjuran: ${p.doseRangeText}</span>
+                            </div>
+                            <div class="bg-white p-3 rounded-2xl border border-stone-200">
+                                <label for="calcTankCapInput" class="block text-[10px] font-extrabold uppercase text-zinc-500 mb-1">Kapasitas Tangki (L)</label>
+                                <input type="number" inputmode="numeric" id="calcTankCapInput" value="${tankCapacityLiters}" min="1" step="1" onchange="updateTankCalculatorInputs()" oninput="updateTankCalculatorInputs()" class="w-full px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-zinc-950 font-display font-extrabold text-sm outline-none">
+                                <span class="text-[10px] text-zinc-500 block mt-1">Knapsack: 14–16 L</span>
+                            </div>
+                            <div class="bg-white p-3 rounded-2xl border border-stone-200">
+                                <label for="calcTanksPerHaInput" class="block text-[10px] font-extrabold uppercase text-zinc-500 mb-1">Tangki / Hektare</label>
+                                <input type="number" inputmode="numeric" id="calcTanksPerHaInput" value="${tanksPerHectare}" min="1" step="1" onchange="updateTankCalculatorInputs()" oninput="updateTankCalculatorInputs()" class="w-full px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-300 text-zinc-950 font-display font-extrabold text-sm outline-none">
+                                <span class="text-[10px] text-zinc-500 block mt-1">Vol: ${totalSprayVolumeHa} L/Ha</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div class="p-3.5 rounded-2xl bg-terra-700 text-white flex items-center justify-between shadow-sm">
+                                <div>
+                                    <span class="text-[10px] font-extrabold uppercase block text-amber-200">Per 1 Tangki (${tankCapacityLiters}L)</span>
+                                    <strong class="font-display font-extrabold text-2xl">${dosePerTank.toLocaleString("id-ID")} ${p.doseUnit}</strong>
+                                </div>
+                                <i data-lucide="beaker" class="w-6 h-6 text-amber-300 shrink-0"></i>
+                            </div>
+                            <div class="p-3.5 rounded-2xl bg-zinc-900 text-white flex items-center justify-between shadow-sm">
+                                <div>
+                                    <span class="text-[10px] font-extrabold uppercase text-zinc-400 block">Kebutuhan 1 Hektare</span>
+                                    <strong class="font-display font-extrabold text-xl">${totalProductPerHa.toLocaleString("id-ID")} ${p.doseUnit}</strong>
+                                    <span class="text-[11px] text-amber-300 block">± ${packsNeeded} kemasan (@ ${p.packSizeMl} ${p.doseUnit})</span>
+                                </div>
+                                <i data-lucide="package-check" class="w-6 h-6 text-amber-400 shrink-0"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mekanisme & Merek Setara -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
+                        <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-1.5">
+                            <strong class="font-display text-zinc-900 block">Mekanisme Kerja (${p.modeOfAction}):</strong>
+                            <p class="text-zinc-600 leading-relaxed">${p.modeDesc}</p>
+                            <div class="pt-1">
+                                <strong class="text-zinc-800">Sasaran OPT:</strong>
+                                <span class="text-zinc-600">${p.targetPests.join(", ")}</span>
+                            </div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-pine-50/70 border border-pine-200 space-y-1.5">
+                            <strong class="font-display text-pine-950 block">Merek Dagang Setara (Alternatif Kios):</strong>
+                            <div class="flex flex-wrap gap-1.5 pt-0.5">
+                                ${p.brands.map(b => `
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-white border border-pine-200 text-pine-950 font-bold text-[11px]">${b}</span>
+                                `).join("")}
+                            </div>
+                            <p class="text-[11px] text-pine-800 pt-1">Bahan aktif identik; pilih alternatif bila merek utama kosong.</p>
+                        </div>
+                    </div>
+
+                    <!-- PHI & APD -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs pb-6 lg:pb-0">
+                        <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 font-display font-extrabold text-xs">
+                                ${p.phiDays}H
+                            </div>
+                            <div>
+                                <strong class="font-display text-sky-950 block">Masa Tunggu Panen (PHI): ${p.phiDays} Hari</strong>
+                                <p class="text-sky-900 mt-0.5 leading-relaxed">Hentikan aplikasi minimal <strong>${p.phiDays} hari sebelum panen</strong>.</p>
+                            </div>
+                        </div>
+                        <div class="p-4 rounded-2xl border ${wStyle.bg} space-y-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-1">
+                                <strong class="font-display">Toksisitas & APD Wajib</strong>
+                                <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${wStyle.pill}">${p.whoClass}</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1 pt-0.5">
+                                ${p.ppe.map(gear => `<span class="px-2 py-0.5 rounded-lg bg-white/90 border border-black/10 text-[11px] font-semibold">🛡️ ${gear}</span>`).join("")}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function renderMasterDatabaseTable() {
+            const q = document.getElementById("tableQuickSearchInput").value.trim().toLowerCase();
+            const tbody = document.getElementById("masterDatabaseTableBody");
+            const mobileCards = document.getElementById("mobileDatabaseCardsList");
+            const rows = PESTICIDE_DB.filter(p =>
+                !q ||
+                p.activeName.toLowerCase().includes(q) ||
+                p.groupCode.toLowerCase().includes(q) ||
+                p.typeGroup.toLowerCase().includes(q) ||
+                p.brands.some(b => b.toLowerCase().includes(q)) ||
+                p.targetPests.some(t => t.toLowerCase().includes(q))
+            );
+
+            mobileCards.innerHTML = rows.map(p => `
+                <div onclick="openFromTable('${p.id}')" class="p-4 rounded-3xl bg-stone-50 border border-stone-200 active:bg-terra-50 space-y-1.5 cursor-pointer">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2 py-0.5 rounded-lg bg-zinc-900 text-amber-400 font-extrabold text-[10px]">${p.codeSystem} ${p.groupCode}</span>
+                        <span class="text-[11px] font-bold text-terra-800">${p.typeGroup} • ${p.modeOfAction}</span>
+                    </div>
+                    <div class="font-display font-extrabold text-sm text-zinc-900">${p.activeName} ${p.concentration} ${p.formulation}</div>
+                    <div class="text-[11px] text-zinc-600"><strong>OPT:</strong> ${p.targetPests.slice(0, 3).join(", ")}</div>
+                    <div class="flex items-center justify-between pt-1 text-[11px]">
+                        <span class="text-zinc-500 truncate max-w-[55%]">Merek: ${p.brands[0]}</span>
+                        <span class="font-extrabold text-terra-700">${p.doseRangeText} →</span>
+                    </div>
+                </div>
+            `).join("");
+
+            tbody.innerHTML = rows.map(p => `
+                <tr onclick="openFromTable('${p.id}')" class="hover:bg-terra-50/60 cursor-pointer transition">
+                    <td class="py-3 px-3.5 font-display font-bold text-zinc-900">${p.activeName} ${p.concentration} ${p.formulation}</td>
+                    <td class="py-3 px-3.5"><span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-stone-100 text-zinc-800">${p.typeGroup}</span></td>
+                    <td class="py-3 px-3.5 font-semibold text-pine-800">${p.modeOfAction}</td>
+                    <td class="py-3 px-3.5"><span class="px-2.5 py-0.5 rounded-lg bg-zinc-900 text-amber-400 font-extrabold text-[11px]">${p.codeSystem} ${p.groupCode}</span></td>
+                    <td class="py-3 px-3.5 text-zinc-600">${p.targetPests.slice(0, 3).join(", ")}</td>
+                    <td class="py-3 px-3.5 text-zinc-700 font-medium">${p.brands.slice(0, 2).join(", ")}</td>
+                    <td class="py-3 px-3.5 text-right font-extrabold text-terra-700">${p.doseRangeText}</td>
+                </tr>
+            `).join("");
+        }
+
+        function openFromTable(id) {
+            selectPesticideItem(id, true, true);
+            switchPestiView("search_calc");
+        }
+
+        function updatePestiBadges() {
+            const dTm = document.getElementById("dTankMixBadge");
+            const dBm = document.getElementById("dBookmarkBadge");
+            const mTm = document.getElementById("mTankMixBadge");
+            const mBm = document.getElementById("mBookmarkBadge");
+            if (dTm) dTm.textContent = tankMixIds.length;
+            if (dBm) dBm.textContent = savedBookmarks.length;
+            if (mTm) mTm.textContent = tankMixIds.length;
+            if (mBm) mBm.textContent = savedBookmarks.length;
+        }
+
+        function addToTankMix(id) {
+            if (!tankMixIds.includes(id)) {
+                tankMixIds.push(id);
+                updatePestiBadges();
+                showToast("Produk ditambahkan ke daftar Urutan Tank-Mix.");
+            } else {
+                showToast("Produk sudah ada di daftar Tank-Mix.", "warning");
+            }
+        }
+
+        function clearTankMixTray() {
+            tankMixIds = [];
+            updatePestiBadges();
+            renderTankMixView();
+        }
+
+        function getFormulationOrderWeight(form) {
+            const weights = { WP: 1, WG: 1, SG: 1, SC: 2, EC: 3, OD: 3, SL: 4 };
+            return weights[form] || 5;
+        }
+
+        function renderTankMixView() {
+            const container = document.getElementById("tankMixOrderContainer");
+            const dictGrid = document.getElementById("formulationDictionaryGrid");
+            dictGrid.innerHTML = FORMULATION_DICTIONARY.map(f => `
+                <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <strong class="font-display text-xs sm:text-sm text-zinc-900">${f.code}</strong>
+                        <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-terra-100 text-terra-900 shrink-0">Urutan #${f.mixOrder}</span>
+                    </div>
+                    <p class="text-[11px] font-semibold text-zinc-500">${f.texture}</p>
+                    <p class="text-xs text-zinc-700 leading-relaxed">${f.dissolveTip}</p>
+                </div>
+            `).join("");
+
+            if (tankMixIds.length === 0) {
+                container.innerHTML = `<div class="p-6 rounded-3xl bg-stone-50 border border-stone-200 text-xs text-zinc-500 text-center">Belum ada produk dalam tangki campuran. Klik tombol <strong>"+ Tank-Mix"</strong> pada profil bahan aktif.</div>`;
+                return;
+            }
+            const sortedMix = tankMixIds
+                .map(id => PESTICIDE_DB.find(p => p.id === id))
+                .filter(Boolean)
+                .sort((a, b) => getFormulationOrderWeight(a.formulation) - getFormulationOrderWeight(b.formulation));
+
+            container.innerHTML = `
+                <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-950 font-semibold">
+                    💧 <strong>Langkah Awal:</strong> Isi tangki semprot dengan <strong>50% air bersih</strong> terlebih dahulu, lalu masukkan produk berurutan di bawah ini sambil diaduk:
+                </div>
+                <div class="space-y-2.5">
+                    ${sortedMix.map((item, idx) => `
+                        <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-3">
+                            <div class="flex items-start sm:items-center gap-3">
+                                <span class="w-7 h-7 rounded-xl bg-terra-700 text-white font-display font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                    ${idx + 1}
+                                </span>
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong class="font-display text-sm text-zinc-900">${item.activeName} (${item.formulation})</strong>
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900">${item.formulation}</span>
+                                    </div>
+                                    <span class="text-xs text-zinc-500 block mt-0.5">Merek: ${item.brands[0]} • Takaran: ${item.doseRangeText}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `).join("")}
+                </div>
+                <div class="p-3.5 rounded-2xl bg-pine-50 border border-pine-200 text-xs text-pine-950 font-semibold">
+                    ✅ <strong>Langkah Akhir:</strong> Tambahkan perekat/perata (jika perlu), penuhkan tangki dengan sisa air hingga 100%, aduk rata, lalu semprotkan.
+                </div>
+            `;
+        }
+
+        function saveCurrentBookmark(id) {
+            const p = PESTICIDE_DB.find(item => item.id === id);
+            if (!p) return;
+            const dosePerTank = +(customDosePerLiter * tankCapacityLiters).toFixed(1);
+            const totalPerHa = Math.round(dosePerTank * tanksPerHectare);
+            savedBookmarks.unshift({
+                bmId: "bm_" + Date.now(),
+                activeName: `${p.activeName} ${p.concentration} ${p.formulation}`,
+                code: `${p.codeSystem} ${p.groupCode}`,
+                brandSample: p.brands[0],
+                tankInfo: `${dosePerTank} ${p.doseUnit} / tangki ${tankCapacityLiters}L`,
+                haInfo: `${totalPerHa} ${p.doseUnit} / Ha (${tanksPerHectare} tangki)`,
+                phiDays: p.phiDays,
+                savedDate: new Date().toLocaleDateString("id-ID")
+            });
+            localStorage.setItem("pestiguard_bookmarks", JSON.stringify(savedBookmarks));
+            updatePestiBadges();
+            showToast(`Catatan dosis ${p.activeName} tersimpan offline!`);
+        }
+
+        function deleteBookmark(bmId) {
+            savedBookmarks = savedBookmarks.filter(b => b.bmId !== bmId);
+            localStorage.setItem("pestiguard_bookmarks", JSON.stringify(savedBookmarks));
+            updatePestiBadges();
+            renderBookmarksView();
+        }
+
+        function renderBookmarksView() {
+            const container = document.getElementById("savedBookmarksList");
+            if (savedBookmarks.length === 0) {
+                container.innerHTML = `<div class="col-span-full bg-white p-8 rounded-3xl border border-stone-200 text-xs text-zinc-500 text-center">Belum ada catatan dosis yang disimpan. Klik <strong>"Simpan Lahan"</strong> pada kalkulator dosis.</div>`;
+                return;
+            }
+            container.innerHTML = savedBookmarks.map(b => `
+                <div class="bg-white p-4 sm:p-5 rounded-3xl border border-stone-200 shadow-bento space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="px-2 py-0.5 rounded-lg bg-zinc-900 text-amber-400 text-[10px] font-extrabold">${b.code}</span>
+                            <h4 class="font-display font-bold text-sm sm:text-base text-zinc-900 mt-1.5">${b.activeName}</h4>
+                            <span class="text-[11px] text-zinc-500">Merek: ${b.brandSample} • Disimpan: ${b.savedDate}</span>
+                        </div>
+                        <button onclick="deleteBookmark('${b.bmId}')" class="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer shrink-0">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-terra-50 border border-terra-200 text-xs text-terra-950 flex flex-col sm:flex-row sm:justify-between gap-1 font-extrabold">
+                        <span>Per Tangki: ${b.tankInfo}</span>
+                        <span>Per Ha: ${b.haInfo}</span>
+                    </div>
+                </div>
+            `).join("");
+            lucide.createIcons();
+        }
+
+        function exportBookmarksPDF() {
+            if (!window.jspdf || !window.jspdf.jsPDF) return;
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFillColor(194, 65, 12);
+            doc.rect(0, 0, 210, 22, "F");
+            doc.setTextColor(255, 255, 255);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.text("PESTIGUARD LAB — CATATAN DOSIS & ROTASI PESTISIDA LAHAN", 14, 14);
+            const bodyRows = savedBookmarks.length > 0
+                ? savedBookmarks.map(b => [b.activeName, b.code, b.brandSample, b.tankInfo, b.haInfo, `${b.phiDays} Hari`])
+                : PESTICIDE_DB.slice(0, 6).map(p => [`${p.activeName} ${p.formulation}`, `${p.codeSystem} ${p.groupCode}`, p.brands[0], p.doseRangeText, "-", `${p.phiDays} Hari`]);
+            doc.autoTable({
+                startY: 28,
+                head: [["Bahan Aktif", "Golongan", "Merek", "Takaran Tangki", "Kebutuhan/Ha", "PHI Panen"]],
+                body: bodyRows,
+                theme: "grid",
+                styles: { fontSize: 8 },
+                headStyles: { fillColor: [194, 65, 12] }
+            });
+            doc.save("Catatan_Dosis_Rotasi_Pestisida.pdf");
+            showToast("Jadwal dosis & rotasi pestisida berhasil diunduh (PDF).");
+        }
+
+        // =========================================================================
+        // G. INITIALIZATION
+        // =========================================================================
+        window.addEventListener("DOMContentLoaded", () => {
+            setRecipeCategoryTab("Pesnab");
+            renderIngredientChecklist();
+            matchRecipesByIngredients();
+            initCnCalculator();
+            updateTrackerBadge();
+            renderActiveCompoundsDictionary();
+
+            onOptCropChange();
+            updatePestiBadges();
+            renderMasterDatabaseTable();
+
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
